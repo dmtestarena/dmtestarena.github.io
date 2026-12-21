@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrey Hills Brigade Hub</title>
+<meta name="claude:search" content="A clickable draft of a fire brigade hub app with three views: a member view, executive screens and a station iPad sign-in kiosk. Executives manage members, joining and leaving, qualifications, crews for appliances, attendance reports and settings; members mark availability and see their hours. Red and charcoal fire-service styling with placeholder data; emails show as previews only.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f2e8,#15120e);--card:light-dark(#ffffff,#201c17);--ink:light-dark(#1a1a1a,#f3ede2);--mute:light-dark(#555,#b3aa9c);
+--line:light-dark(#e8d5a3,#43392a);--in:light-dark(#fdf8f0,#2a251e);--pill:light-dark(#f0ece0,#2e2820);
+--red:#C0272D;--red2:light-dark(#9a1f23,#ff6b70);--gold:#C9A84C;--char:#1a1a1a;--soft:light-dark(#fff3f3,#3a1d1d);
+--ok:light-dark(#2e7d32,#7fd685);--okbg:light-dark(#e8f5e9,#18301a);--warn:light-dark(#e65100,#ffb06b);--warnbg:light-dark(#fff3e0,#3a2a14);
+--blue:light-dark(#1565C0,#8cc2ff);--bluebg:light-dark(#e3f2fd,#16273a);--pur:light-dark(#6C3483,#d6a7ee);--purbg:light-dark(#F4ECF7,#2c1d33);--rbg:light-dark(#ffebee,#3a1d1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;line-height:1.15}
+h1{display:flex;align-items:center;gap:12px;font:700 clamp(22px,4vw,28px)/1.15 Georgia,"Times New Roman",serif;white-space:nowrap}
+h1::before,h1::after{content:"◆";color:var(--red);font-size:10px;flex:1;min-width:24px}
+h1::before{text-align:right;background:linear-gradient(var(--line),var(--line)) left center/calc(100% - 18px) 1px no-repeat}
+h1::after{text-align:left;background:linear-gradient(var(--line),var(--line)) right center/calc(100% - 18px) 1px no-repeat}
+.card h2,.sec{font:700 12px/1.3 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:0 0 12px}
+h3{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--in);width:100%;min-height:44px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
+textarea{min-height:110px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pill);padding:9px 16px;font-weight:700}
+button.p{background:var(--red);border-color:var(--red);color:#fff}
+button.g{background:var(--ok);border-color:var(--ok);color:#fff}
+button.s{min-height:36px;padding:4px 12px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+label{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin:12px 0 6px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.scroll{overflow-x:auto}
+header{background:#1a1a1a;color:#fff;border-bottom:3px solid var(--red);position:sticky;top:0;z-index:5}
+.hd{max-width:1240px;margin:auto;padding:10px max(16px,3vw);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.badge{width:48px;height:48px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;font:800 17px Georgia,serif;flex:none}
+.brand{flex:1;min-width:170px}
+.brand b{display:block;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{display:block;font-size:11px;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+.draft{background:rgba(192,39,45,.3);border:1px solid var(--red);color:var(--gold);font-weight:700;font-size:11px;letter-spacing:.1em;padding:6px 9px;border-radius:6px;flex:none}
+.seg{display:flex;gap:6px}
+.seg button{background:transparent;border:1px solid #555;color:#ccc;min-height:40px;font-size:13px}
+.seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+nav.tabs{background:#1a1a1a;border-bottom:2px solid #333;position:sticky;top:71px;z-index:4}
+nav.tabs div{max-width:1240px;margin:auto;display:flex;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#888;white-space:nowrap;padding:12px 14px}
+nav.tabs button.on{color:#fff;border-color:var(--red)}
+@media(max-width:700px){nav.tabs{position:static}header{position:static}}
+main{max-width:1240px;margin:auto;padding:18px max(16px,3vw) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g2{display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.note{font-size:13px;color:var(--mute);margin:4px 0 12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:center}
+.fig b{display:block;font:700 40px/1.1 Georgia,serif;color:var(--ink)}
+.fig span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.fig.hot b{color:var(--red)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:20px;background:var(--pill);color:var(--mute);margin:2px 3px 2px 0;white-space:nowrap}
+.tag.r{background:var(--rbg);color:var(--red2)}
+.tag.o{background:var(--okbg);color:var(--ok)}
+.tag.w{background:var(--warnbg);color:var(--warn)}
+.tag.b{background:var(--bluebg);color:var(--blue)}
+.tag.pu{background:var(--purbg);color:var(--pur)}
+.banner{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;margin:12px 0 16px}
+.list>div{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.list>div:last-child{border-bottom:0}
+.who{flex:1;min-width:150px}
+.who b{display:block}
+.av{width:38px;height:38px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.bar{height:10px;background:var(--pill);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red)}
+.brow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.steps span{padding:6px 12px;border-radius:20px;background:var(--pill);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.steps span.on{background:var(--red);color:#fff}
+.veh{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.veh h3{padding:11px 14px;display:flex;gap:8px;font-size:14px;background:var(--rbg);color:var(--red2)}
+.veh h3.vp{background:var(--bluebg);color:var(--blue)}.veh h3.vpc{background:var(--purbg);color:var(--pur)}
+.veh h3 small{margin-left:auto;font-weight:600}
+.seat{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.seat:last-child{border-bottom:0}
+.seat b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:8px;min-height:40px;font-weight:600;border:2px solid var(--line);background:var(--card)}
+.chip.on{border-color:var(--red);background:var(--soft);color:var(--red2)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
+.pick button{text-align:left;display:flex;gap:10px;align-items:center;font-weight:500;border:2px solid var(--line);background:var(--card)}
+.pick button.on{border-color:var(--red);background:var(--soft)}
+.pick button:disabled{opacity:.5}
+.box{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px;color:#fff}
+.on>.box{background:var(--red);border-color:var(--red)}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.d0{background:#2e7d32}.d1{background:#d4a106}.d2{background:#C0272D}
+.task{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.task:last-child{border-bottom:0}
+.mail{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--in);white-space:pre-wrap;font-size:14px}
+#modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:9;overflow-y:auto}
+#modal.on{display:flex}
+#modal .card{width:min(640px,100%);margin:0}
+#modal h2{font:700 22px Georgia,serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1a1a1a;color:#fff;border-left:4px solid var(--red);padding:12px 18px;border-radius:10px;font-weight:600;display:none;z-index:10;max-width:90vw}
+/* kiosk */
+.kio{background:#1a1a1a;color:#fff;border-radius:16px;border-top:4px solid var(--red);padding:clamp(16px,3vw,32px);min-height:70vh}
+.kio h1{display:block;color:#fff;font-size:clamp(28px,5vw,40px);white-space:normal}
+.kio h1::before,.kio h1::after{display:none}
+.kio label{color:var(--gold)}
+.kio .clock{font:700 clamp(40px,8vw,68px)/1 Georgia,serif;color:var(--gold)}
+.kio input{background:#2a2a2a;border-color:#444;color:#fff;font-size:20px;min-height:56px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px;margin-top:14px}
+.names button{background:#262626;border:2px solid #3a3a3a;color:#fff;min-height:72px;font-size:18px;text-align:left;padding:10px 14px}
+.names button.in{border-color:#4caf50;background:#16301a}
+.names button small{display:block;font-size:13px;color:#9fe0a4;font-weight:500}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:14px 0}
+.acts button{min-height:76px;font-size:19px;background:#262626;border:2px solid #444;color:#fff}
+.acts button:hover{border-color:var(--gold)}
+.locked{text-align:center;padding:12vh 16px}
+@media(max-width:600px){h1{white-space:normal}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>body.locked header .seg,body.locked header .draft{display:none}body.locked header .badge{pointer-events:none}.vis{display:flex;gap:10px;align-items:center;background:#262626;border:2px solid #5b6fb8;border-radius:12px;padding:10px 14px;margin-top:8px;color:#fff}.vis small{display:block;color:#b9c3ea}</style>
+</head>
+<body>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<header><div class="hd">
+  <a class="badge" href="index.html" title="Back to the Operations Hub home" style="text-decoration:none;background:none"><img src="data:image/webp;base64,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" alt="Terrey Hills Brigade logo" style="width:100%;height:100%;display:block;border-radius:50%"></a>
+  <div class="brand"><b>Terrey Hills RFB</b><span>Brigade Hub</span></div>
+  <span class="draft" title="Trial: emails are previewed, never sent.">TRIAL</span>
+  <div class="seg" role="tablist" aria-label="Demo view">
+    <button data-a="mode" data-x="member" id="m-member">Member</button>
+    <button data-a="mode" data-x="exec" id="m-exec">Executive</button>
+    <button data-a="mode" data-x="kiosk" id="m-kiosk">Station iPad</button>
+  </div>
+</div></header>
+<nav class="tabs" id="tabs"><div></div></nav>
+<main id="main"><p>Loading the hub…</p></main>
+<div id="modal" role="dialog" aria-modal="true"><div class="card" id="mbody"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+// ── Fixed lists ─────────────────────────────────────────────
+const SKILLS=[
+  {g:'Crew leader',list:['Captain','SDC','DC','CL','AF','BF']},
+  {g:'Boat and BA',list:['Skipper','FBC','SFF','BAO']},
+  {g:'Driving (response)',list:['HC Response','HR Response','MR Response']},
+  {g:'Driving (non-response)',list:['HC Non Response','HR Non Response','MR Non Response']}];
+const EXEC_ROLES=['Captain','Senior Deputy Captain','Deputy Captain','President','Vice President','Secretary','Treasurer','Personnel Officer'];
+const APPROVERS=['Captain','Senior Deputy Captain'];
+const ACTS=['General Meeting','Training Meeting','Duty Crew','Social / Coffee','Fire Call / Incident','Ops / Exec Meeting','Training Course','Equipment Maintenance','Admin','Strike Team / Deployment','Community Engagement','Standby / TOBAN'];
+const APPL=[
+  {id:'pumper',label:'Terrey Hills Pumper',seats:['OIC','Driver','Crew 1','Crew 2','Crew 3','Crew 4']},
+  {id:'th1',label:'Terrey Hills 1',seats:['OIC','Driver','Crew 1','Crew 2','Crew 3','Crew 4']},
+  {id:'th9',cls:'vp',label:'Terrey Hills 9',seats:['OIC','Driver']},
+  {id:'thpc',cls:'vpc',label:'Terrey Hills PC',seats:['OIC','Driver','Crew 1','Crew 2','Crew 3']}];
+const EV_TYPES=['Hazard Reduction','Strike Team','Hazard Reduction & Strike Team','Other'];
+const ON_TEAMS=[['training','Training'],['social','Social Media'],['o365','Office 365'],['personnel','Personnel']];
+const OFF_TEAMS=[['personnel','Personnel'],['o365','Office 365'],['social','Social Media'],['secretary','Secretary']];
+const KEY='thHub.demo.v1';
+
+// ── Date helpers (local time) ───────────────────────────────
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>ymd(new Date());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const fd=s=>s?pd(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}):'';
+const fdy=s=>s?pd(s).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
+const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+const hrs=e=>e.out?Math.max(0,(mins(e.out)-mins(e.in))/60):0;
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ── Placeholder seed ────────────────────────────────────────
+function seed(){
+  let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+  const P=[
+    ['Alex Morgan','Captain','Admin',['Captain','CL','BAO','HR Response','MR Response']],
+    ['Jordan Lee','Senior Deputy Captain','Executive',['SDC','CL','BAO','HR Response']],
+    ['Priya Nair','Deputy Captain','Executive',['DC','CL','SFF','MR Response']],
+    ['Chris Walker','Deputy Captain','Executive',['DC','CL','BAO','Skipper','HR Response']],
+    ['Taylor Brooks','President','Executive',['AF','MR Non Response']],
+    ['Morgan Hayes','Vice President','Executive',['BF','BAO']],
+    ['Jamie Chen','Secretary','Executive',['AF','MR Response']],
+    ['Riley Thompson','Treasurer','Executive',['BF']],
+    ['Casey Nguyen','Personnel Officer','Executive',['AF','BAO','MR Response']],
+    ['Sam Ortiz','','Member',['AF','BAO','MR Response']],
+    ['Drew Patel','','Member',['CL','BAO','HR Response']],
+    ['Avery Collins','','Member',['BF','SFF']],
+    ['Quinn Murphy','','Member',['AF','HC Response','HR Response']],
+    ['Reese Kelly','','Member',['BF','BAO']],
+    ['Harper Singh','','Member',['AF','MR Response']],
+    ['Rowan Fraser','','Member',['CL','Skipper','FBC','MR Response']],
+    ['Kai Robinson','','Member',['BF','MR Non Response']],
+    ['Elliot Ward','','Member',['AF','BAO','HR Response']],
+    ['Sasha Ivanova','','Member',['BF','SFF','BAO']],
+    ['Mia Rossi','','Member',['AF']],
+    ['Ben Carter','','Member',['BF','MR Response']],
+    ['Nina Shah','','Member',['AF','BAO']],
+    ['Lucy Grant','','Member',[]],
+    ['Tom Becker','','Member',[]]];
+  const t=new Date();
+  const members=P.map((p,i)=>{
+    const first=p[0].split(' ')[0].toLowerCase(),recruit=i>=22;
+    return{id:i+1,name:p[0],role:p[1],access:p[2],skills:p[3],status:recruit?'Recruit':'Active',
+      email:first+'@example.com',phone:'0400 555 '+pad(10+i)+'0',emergency:'',
+      joined:ymd(addD(t,recruit?-(i===22?11:3):-(400+i*97))),
+      onboard:recruit?{training:i===22?ymd(addD(t,-9)):'',social:i===22?ymd(addD(t,-8)):'',o365:'',personnel:i===22?ymd(addD(t,-10)):''}:null}});
+  // past committed events and upcoming ones
+  const active=members.filter(m=>m.status==='Active');
+  const pickN=(n,excl)=>{const out=[];while(out.length<n){const m=active[Math.floor(rnd()*active.length)];if(!out.includes(m.id)&&!excl.includes(m.id))out.push(m.id)}return out};
+  const events=[];
+  [-70,-52,-38,-24,-12].forEach((off,k)=>{
+    const veh=k%2?['pumper','th9']:['th1','thpc'];
+    const ids=pickN(9,[]);const assign={};let n=0;
+    veh.forEach(v=>{assign[v]={};APPL.find(a=>a.id===v).seats.forEach(st=>{if(n<ids.length)assign[v][st]=ids[n++]})});
+    events.push({id:100+k,name:['Fire trail HR','Strike team: northern ranges','Pile burn, eastern block','Strike team: south coast','Asset protection HR'][k],
+      type:k%2?'Strike Team':'Hazard Reduction',date:ymd(addD(t,off)),location:'Placeholder location',notes:'',vehicles:veh,
+      available:ids.concat(pickN(3,ids)),assign,status:'committed',approver:'Alex Morgan',selfAvail:[]})});
+  events.push({id:200,name:'Hazard reduction, ridge line',type:'Hazard Reduction',date:ymd(addD(t,9)),location:'Placeholder location',notes:'Brief at station 0700.',
+    vehicles:['pumper','th1','th9'],available:[],assign:{pumper:{},th1:{},th9:{}},status:'draft',approver:'',selfAvail:[10,11,13,15,16,18,3,4]});
+  events.push({id:201,name:'Strike team standby',type:'Strike Team',date:ymd(addD(t,16)),location:'Placeholder location',notes:'',
+    vehicles:['th1','thpc'],available:[],assign:{th1:{},thpc:{}},status:'draft',approver:'',selfAvail:[2,12,14,19]});
+  // attendance
+  const att=[];let aid=1;
+  for(let d=56;d>=1;d--){
+    const day=addD(t,-d),dow=day.getDay(),date=ymd(day);
+    const add=(act,n,a,b)=>pickN(n,[]).forEach(mid=>att.push({id:aid++,mid,date,act,in:a,out:b,flag:''}));
+    if(dow===2)add('Training Meeting',8+Math.floor(rnd()*6),'19:00','21:30');
+    if(dow===3&&day.getDate()<=7)add('General Meeting',12,'19:30','21:00');
+    if(dow===6&&d%14<7)add('Duty Crew',4,'08:00','16:00');
+    if(dow===0&&d%21<7)add('Social / Coffee',6,'09:00','10:30');
+    if(dow===4&&d%28<7)add('Ops / Exec Meeting',7,'19:30','21:00');
+    if(d===19||d===33||d===47)add('Fire Call / Incident',5,'14:10','17:40');
+    if(d===26)add('Training Course',6,'08:30','16:30');
+  }
+  // recruits attend training too
+  [-9,-2].forEach(o=>att.push({id:aid++,mid:23,date:ymd(addD(t,o)),act:'Training Meeting',in:'19:00',out:'21:30',flag:''}));
+  const archived=[{id:25,name:'Jesse Doyle',role:'',email:'jesse@example.com',left:ymd(addD(t,-4)),offboard:{personnel:ymd(addD(t,-3)),o365:'',social:ymd(addD(t,-2)),secretary:''}}];
+  return{members,archived,events,attendance:att,outbox:[],
+    settings:{emails:{training:'training@example.com',social:'social@example.com',o365:'o365@example.com',personnel:'personnel@thrfb.org.au',
+      dc:'deputies@example.com',secretary:'secretary@example.com',captain:'captain@thrfb.org.au',fcc:'fcc@example.com'},
+      kiosk:{on:true,since:ymd(addD(t,-60))},sending:false},
+    nextId:26};
+}
+
+// ── State ───────────────────────────────────────────────────
+let db,ui;
+const save=()=>{if(LIVE){if(store)store.changed();return}try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const LIVE=window.TH&&TH.live;let store=null,role=null,pendingRender=false;
+function fixDb(d){d.visitors=d.visitors||[];return d}
+const VREASONS=['Visitor','Prospective member','Contractor / trades','Family or friend','Other agency','Other'];
+function load(){
+  try{const r=localStorage.getItem(KEY);if(r)return fixDb(JSON.parse(r.split('Operations / Exec Meeting').join('Ops / Exec Meeting')))}catch(e){}
+  return fixDb(seed());
+}
+const M=id=>db.members.find(m=>m.id===Number(id));
+const active=()=>db.members.filter(m=>m.status==='Active');
+const isExec=m=>m&&(m.access==='Executive'||m.access==='Admin');
+const byName=(a,b)=>a.name.localeCompare(b.name);
+
+// close off anyone left signed in from an earlier day
+function autoClose(){
+  const t=today();
+  db.attendance.forEach(e=>{if(!e.out&&e.date<t){e.out='23:59';e.flag='Auto signed out at midnight. Check the hours.'}});db.visitors.forEach(v=>{if(!v.out&&v.date<t)v.out='23:59'});
+}
+
+// ── Email outbox (sending is off) ───────────────────────────
+function mail(to,subj,body){
+  db.outbox.unshift({id:Date.now()*1000+(mail.n=((mail.n||0)+1)%1000),at:new Date().toLocaleString('en-AU',{dateStyle:'medium',timeStyle:'short'}),to,subj,body});
+}
+const sign='\n\nRegards,\nTerrey Hills Brigade';
+
+// ── UI helpers ──────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600)}
+function modal(html){$('mbody').innerHTML=html;$('modal').classList.add('on');const f=$('mbody').querySelector('input,select,textarea,button');if(f)f.focus()}
+function close(){$('modal').classList.remove('on');if(pendingRender){pendingRender=false;render()}}
+const tags=(sk,max)=>(sk||[]).slice(0,max||99).map(s=>'<span class="tag">'+esc(s)+'</span>').join('');
+function summary(m){
+  const top=l=>l.find(x=>m.skills.includes(x));
+  const out=[top(['Captain','SDC','DC','CL','AF','BF']),m.skills.includes('BAO')?'BAO':'',top(['HR Response','MR Response','HC Response'])].filter(Boolean);
+  return out.join(' · ')||'No qualifications yet';
+}
+function recent(){ // committed count in last 5 committed events, by member id
+  const ev=db.events.filter(e=>e.status==='committed').sort((a,b)=>a.date.localeCompare(b.date)).slice(-5),c={};
+  ev.forEach(e=>Object.values(e.assign).forEach(s=>Object.values(s).forEach(id=>{if(id)c[id]=(c[id]||0)+1})));
+  return c;
+}
+const dotc=n=>n>=4?'d2':n>=2?'d1':'d0';
+const monthKey=s=>s.slice(0,7);
+const thisYear=s=>s.slice(0,4)===today().slice(0,4);
+
+// ── Render ──────────────────────────────────────────────────
+const TABS={
+  member:[['home','My hub'],['profile','My details'],['myatt','My attendance']],
+  exec:[['dash','Dashboard'],['members','Members'],['joining','Joining and leaving'],['crews','Crews'],['att','Attendance'],['emails','Email previews'],['settings','Settings']],
+  kiosk:[]};
+function render(){
+  document.body.classList.toggle('locked',!!ui.locked);const bg=document.querySelector('header .badge');if(ui.locked)bg.removeAttribute('href');
+  ['member','exec','kiosk'].forEach(m=>$('m-'+m).classList.toggle('on',ui.mode===m));
+  const t=TABS[ui.mode];
+  $('tabs').style.display=t.length?'':'none';
+  $('tabs').firstElementChild.innerHTML=t.map(([k,l])=>'<button data-a="tab" data-x="'+k+'" class="'+(ui.tab===k?'on':'')+'">'+l+'</button>').join('');
+  const v=V[ui.mode==='kiosk'?'kiosk':ui.tab]||V.dash;
+  $('main').innerHTML=ui.mode==='member'&&!M(ui.me)?'<div class="card"><h2>No members yet</h2><p>The brigade sheet has no members in it yet. An executive can add members, or load the sample data, in Settings.</p></div>':v();
+  save();
+}
+const V={};
+
+// ── MEMBER VIEW ─────────────────────────────────────────────
+function meBar(){
+  const me=M(ui.me);
+  return '<div class="row" style="margin-bottom:16px"><div class="sp"><h1>G\'day, '+esc(me.name.split(' ')[0])+'</h1><div class="mute">'+esc(me.role||'Member')+' · '+esc(summary(me))+'</div></div>'+
+    '<div style="width:min(260px,100%)"><label for="me-pick">This is me</label><select id="me-pick" data-c="me">'+
+    db.members.slice().sort(byName).map(m=>'<option value="'+m.id+'"'+(m.id===me.id?' selected':'')+'>'+esc(m.name)+(m.status==='Recruit'?' (recruit)':'')+'</option>').join('')+'</select></div></div>';
+}
+V.home=()=>{
+  const me=M(ui.me),up=db.events.filter(e=>e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+  const yr=db.attendance.filter(e=>e.mid===me.id&&thisYear(e.date));
+  const seats=[];db.events.forEach(e=>Object.entries(e.assign).forEach(([v,s])=>Object.entries(s).forEach(([st,id])=>{if(id===me.id&&e.date>=ymd(addD(new Date(),-30)))seats.push({e,v,st})})));
+  let rec='';
+  if(me.status==='Recruit'){
+    rec='<div class="card"><h2>Your joining checklist</h2><p class="note">These teams are getting you set up. Your Firefighter course is the last step.</p>'+
+      ON_TEAMS.map(([k,l])=>'<div class="task"><span class="tag '+(me.onboard[k]?'o':'w')+'">'+(me.onboard[k]?'Done':'Waiting')+'</span><span>'+l+'</span></div>').join('')+
+      '<div class="task"><span class="tag w">Waiting</span><span>Firefighter course</span></div></div>';
+  }
+  return meBar()+
+  '<div class="figs"><div class="fig"><b>'+yr.length+'</b><span>Visits logged this year</span></div><div class="fig"><b>'+Math.round(yr.reduce((a,e)=>a+hrs(e),0))+'</b><span>Hours this year</span></div><div class="fig"><b>'+(recent()[me.id]||0)+'</b><span>Of the last 5 deployments</span></div></div>'+
+  rec+
+  '<div class="g2"><div class="card"><h2>Upcoming events</h2><p class="note">Tell the crew leaders you can go. They still pick the final crew.</p><div class="list">'+
+  (up.length?up.map(e=>{
+    const on=e.selfAvail.includes(me.id),recruit=me.status==='Recruit',locked=e.status==='submitted'||e.status==='committed';
+    return '<div><div class="who"><b>'+esc(e.name)+'</b><span class="small mute">'+esc(e.type)+' · '+fd(e.date)+' · '+e.vehicles.map(v=>esc(APPL.find(a=>a.id===v).label)).join(', ')+'</span></div>'+
+      (recruit?'<span class="tag w">Open once your FF course is done</span>':locked?'<span class="tag">Crew picked</span>':
+      '<button class="'+(on?'g':'')+'" data-a="selfAvail" data-x="'+e.id+'">'+(on?'✓ I\'m available':'I\'m available')+'</button>')+'</div>'}).join(''):'<div class="mute">No events coming up.</div>')+
+  '</div></div><div class="card"><h2>My crew seats</h2>'+
+  (seats.length?'<div class="list">'+seats.map(x=>'<div><div class="who"><b>'+esc(APPL.find(a=>a.id===x.v).label)+', '+esc(x.st)+'</b><span class="small mute">'+esc(x.e.name)+' · '+fd(x.e.date)+'</span></div><span class="tag '+(x.e.status==='committed'?'o':'w')+'">'+(x.e.status==='committed'?'Committed':'Draft')+'</span></div>').join('')+'</div>':'<p class="mute">You\'re not on a crew in the last 30 days.</p>')+
+  '<h3 style="margin-top:18px">Brigade links</h3><p class="small">Facebook group, WhatsApp group and brigade website links go here once they\'re added in Settings.</p></div></div>';
+};
+V.profile=()=>{
+  const me=M(ui.me);
+  return meBar()+'<div class="g2"><div class="card"><h2>My qualifications</h2><p class="note">Only executives can change these. Ask the Captain or a Deputy if something is missing.</p>'+
+  SKILLS.map(g=>'<h3 style="margin:12px 0 6px;font-size:18px">'+g.g+'</h3><div>'+(g.list.filter(s=>me.skills.includes(s)).map(s=>'<span class="tag r">'+esc(s)+'</span>').join('')||'<span class="small mute">None recorded</span>')+'</div>').join('')+
+  '<p class="small mute" style="margin-top:14px">Role: '+esc(me.role||'Member')+' · Joined '+fdy(me.joined)+' · Member ID '+me.id+'</p></div>'+
+  '<div class="card"><h2>My contact details</h2><form id="f-me"><label for="me-email">Email</label><input id="me-email" value="'+esc(me.email)+'" disabled>'+
+  '<label for="me-phone">Phone</label><input id="me-phone" value="'+esc(me.phone)+'" inputmode="tel">'+
+  '<label for="me-emerg">Emergency contact</label><input id="me-emerg" value="'+esc(me.emergency)+'" placeholder="Name and phone number">'+
+  '<div class="row" style="margin-top:14px"><button class="p" type="submit">Save my details</button></div></form><p class="note">Only Personnel can change your email.</p>'+(LIVE?'<p class="note">Your emergency contact is kept private: after you save it, only the executive can see it.</p><button class="s" data-a="forget">Forget the access code on this device</button>':'')+'</div></div>';
+};
+V.myatt=()=>{
+  const me=M(ui.me),list=db.attendance.filter(e=>e.mid===me.id).sort((a,b)=>b.date.localeCompare(a.date)||b.in.localeCompare(a.in));
+  const by={};list.filter(e=>thisYear(e.date)).forEach(e=>by[e.act]=(by[e.act]||0)+hrs(e));const mx=Math.max(1,...Object.values(by));
+  return meBar()+'<div class="banner">Attendance can only be logged on the station iPad. You can view your record here.</div><div class="g2"><div class="card"><h2>My visits</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Activity</th><th>In</th><th>Out</th><th>Hours</th></tr></thead><tbody>'+
+  (list.length?list.map(e=>'<tr><td>'+fd(e.date)+'</td><td>'+esc(e.act)+'</td><td>'+e.in+'</td><td>'+(e.out||'<span class="tag o">Here now</span>')+'</td><td>'+(e.out?hrs(e).toFixed(1):'')+'</td></tr>').join(''):'<tr><td colspan="5" class="mute">No visits yet.</td></tr>')+
+  '</tbody></table></div></div><div class="card"><h2>Hours this year by activity</h2>'+
+  (Object.keys(by).length?ACTS.filter(a=>by[a]).map(a=>'<div class="brow"><span>'+esc(a)+'</span><div class="bar"><i style="width:'+(by[a]/mx*100)+'%"></i></div><b>'+by[a].toFixed(1)+'</b></div>').join(''):'<p class="mute">Nothing logged this year.</p>')+'</div></div>';
+};
+
+// ── EXECUTIVE VIEW ──────────────────────────────────────────
+function overdue(){
+  const out=[],lim=ymd(addD(new Date(),-7));
+  db.members.filter(m=>m.status==='Recruit').forEach(m=>ON_TEAMS.forEach(([k,l])=>{if(!m.onboard[k]&&m.joined<=lim)out.push(l+': '+m.name+' joining')}));
+  db.archived.filter(a=>a.offboard).forEach(a=>OFF_TEAMS.forEach(([k,l])=>{if(!a.offboard[k]&&a.left<=lim)out.push(l+': '+a.name+' leaving')}));
+  return out;
+}
+V.dash=()=>{
+  const mk=monthKey(today()),mon=db.attendance.filter(e=>monthKey(e.date)===mk);
+  const open=db.archived.filter(a=>a.offboard&&OFF_TEAMS.some(([k])=>!a.offboard[k]));
+  const ov=overdue(),up=db.events.filter(e=>e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+  // attendance per week, last 8 weeks
+  const wk=[];for(let i=7;i>=0;i--){const a=ymd(addD(new Date(),-(i*7+6))),b=ymd(addD(new Date(),-(i*7)));wk.push({l:fd(a).replace(/^\w+ /,''),n:new Set(db.attendance.filter(e=>e.date>=a&&e.date<=b).map(e=>e.mid+e.date)).size})}
+  const wmax=Math.max(1,...wk.map(w=>w.n));
+  const flags=db.attendance.filter(e=>e.flag);
+  return '<h1 style="margin-bottom:16px">Brigade at a glance</h1>'+
+  '<div class="figs"><div class="fig"><b>'+active().length+'</b><span>Active members</span></div><div class="fig"><b>'+db.members.filter(m=>m.status==='Recruit').length+'</b><span>Recruits in training</span></div>'+
+  '<div class="fig'+(ov.length?' hot':'')+'"><b>'+ov.length+'</b><span>Team tasks over 7 days</span></div><div class="fig"><b>'+mon.length+'</b><span>Visits this month</span></div></div>'+
+  '<div class="g2"><div class="card"><h2>Station visits per week</h2><p class="note">Visits logged on the station iPad, last 8 weeks.</p>'+
+  wk.map(w=>'<div class="brow"><span class="small">Week of '+esc(w.l)+'</span><div class="bar"><i style="width:'+(w.n/wmax*100)+'%"></i></div><b>'+w.n+'</b></div>').join('')+
+  (flags.length?'<p class="small" style="margin-top:12px"><span class="tag w">'+flags.length+' to check</span> Someone didn\'t sign out. <button class="s" data-a="tab" data-x="att">Review</button></p>':'')+
+  '</div><div><div class="card"><h2>Needs attention</h2>'+(ov.length?'<div class="list">'+ov.map(o=>'<div><span class="tag r">Overdue</span><span>'+esc(o)+'</span></div>').join('')+'</div>':'<p class="mute">Nothing overdue.</p>')+
+  (open.length?'<p class="small mute">'+open.length+' member leaving, waiting on teams.</p>':'')+'<button style="margin-top:8px" data-a="tab" data-x="joining">Open joining and leaving</button></div>'+
+  '<div class="card"><h2>Coming up</h2><div class="list">'+up.map(e=>'<div><div class="who"><b>'+esc(e.name)+'</b><span class="small mute">'+fd(e.date)+' · '+e.selfAvail.length+' said available</span></div><button class="s" data-a="openEv" data-x="'+e.id+'">Build crew</button></div>').join('')+'</div></div></div></div>';
+};
+V.members=()=>{
+  const q=(ui.q||'').toLowerCase();
+  const list=db.members.filter(m=>!q||(m.name+' '+m.role+' '+m.skills.join(' ')).toLowerCase().includes(q)).sort(byName);
+  return '<div class="row" style="margin-bottom:14px"><h1 class="sp">Members</h1><button class="p" data-a="onboard">Add new member</button></div>'+
+  '<div class="card"><label for="q">Search by name, role or skill</label><input id="q" data-c="q" value="'+esc(ui.q||'')+'" placeholder="e.g. BAO, Deputy, Sam">'+
+  '<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Qualifications</th><th>Status</th><th>Access</th><th></th></tr></thead><tbody>'+
+  list.map(m=>'<tr><td><span class="row" style="flex-wrap:nowrap"><span class="av">'+esc(m.name.split(' ').map(w=>w[0]).join('').slice(0,2))+'</span><b>'+esc(m.name)+'</b></span></td><td>'+esc(m.role||'Member')+'</td><td>'+esc(summary(m))+'</td><td><span class="tag '+(m.status==='Active'?'o':'w')+'">'+m.status+'</span></td><td>'+esc(m.access)+'</td><td><button class="s" data-a="editM" data-x="'+m.id+'">Edit</button></td></tr>').join('')+
+  '</tbody></table></div><p class="note">'+list.length+' of '+db.members.length+' members. Sample names, not real people.</p></div>';
+};
+V.joining=()=>{
+  const rec=db.members.filter(m=>m.status==='Recruit');
+  const lv=db.archived.filter(a=>a.offboard&&OFF_TEAMS.some(([k])=>!a.offboard[k]));
+  const age=d=>Math.round((new Date()-pd(d))/864e5);
+  return '<h1 style="margin-bottom:6px">Joining and leaving</h1><p class="note">Each team taps Done when its task is finished. Teams that haven\'t after 7 days get a daily reminder email.</p>'+
+  '<div class="grid">'+
+  (rec.length?rec.map(m=>'<div class="card"><div class="row"><h3 class="sp">'+esc(m.name)+'</h3><span class="tag w">Joining, day '+age(m.joined)+'</span></div>'+
+    ON_TEAMS.map(([k,l])=>'<div class="task"><span class="sp">'+l+'</span>'+(m.onboard[k]?'<span class="tag o">Done '+fd(m.onboard[k])+'</span>':(age(m.joined)>7?'<span class="tag r">Overdue</span>':'')+'<button class="s" data-a="ack" data-x="'+m.id+'|'+k+'">Mark done</button>')+'</div>').join('')+
+    '<button class="g" style="margin-top:12px;width:100%" data-a="ffDone" data-x="'+m.id+'">FF course passed: make active</button></div>').join(''):'<div class="card mute">No recruits in training.</div>')+
+  lv.map(a=>'<div class="card"><div class="row"><h3 class="sp">'+esc(a.name)+'</h3><span class="tag r">Leaving, day '+age(a.left)+'</span></div>'+
+    OFF_TEAMS.map(([k,l])=>'<div class="task"><span class="sp">'+l+'</span>'+(a.offboard[k]?'<span class="tag o">Done '+fd(a.offboard[k])+'</span>':'<button class="s" data-a="ackOff" data-x="'+a.id+'|'+k+'">Mark done</button>')+'</div>').join('')+'</div>').join('')+
+  '</div>';
+};
+// Crews
+V.crews=()=>{
+  if(ui.ev)return crewFlow();
+  const evs=db.events.slice().sort((a,b)=>b.date.localeCompare(a.date)),rc=recent();
+  const tagS=s=>({draft:'<span class="tag w">Draft</span>',review:'<span class="tag pu">In review</span>',submitted:'<span class="tag o">Sent to FCC</span>',committed:'<span class="tag r">Committed</span>'})[s];
+  return '<div class="row" style="margin-bottom:14px"><h1 class="sp">Crews</h1><button class="p" data-a="newEv">New event</button></div>'+
+  '<div class="card"><div class="list">'+evs.map(e=>'<div><div class="who"><b>'+esc(e.name)+'</b><span class="small mute">'+esc(e.type)+' · '+fd(e.date)+' · '+e.vehicles.map(v=>esc(APPL.find(a=>a.id===v).label)).join(', ')+'</span></div>'+tagS(e.status)+'<button class="s" data-a="openEv" data-x="'+e.id+'">Open</button></div>').join('')+'</div></div>'+
+  '<div class="card"><h2>Who has gone lately</h2><p class="note">Deployments in the last 5 committed events. Green 0 to 1, yellow 2 to 3, red 4 or more.</p><div class="chips">'+
+  active().sort((a,b)=>(rc[b.id]||0)-(rc[a.id]||0)||a.name.localeCompare(b.name)).map(m=>'<span class="tag"><span class="dot '+dotc(rc[m.id]||0)+'"></span> '+esc(m.name)+' '+(rc[m.id]||0)+'</span>').join('')+'</div></div>';
+};
+function steps(n){return '<div class="steps">'+['Details','Who\'s available','Assign seats','Review and send'].map((s,i)=>'<span class="'+(i===n?'on':'')+'">'+(i+1)+'. '+s+'</span>').join('')+'</div>'}
+function crewFlow(){
+  const e=db.events.find(x=>x.id===ui.ev);
+  const head='<div class="row" style="margin-bottom:10px"><button class="s" data-a="evBack">← All events</button><h1 class="sp">'+esc(e?e.name:'New event')+'</h1></div>';
+  const st=ui.step||0;
+  if(st===0){
+    const x=e||{name:'',type:EV_TYPES[0],date:ymd(addD(new Date(),7)),location:'',notes:'',vehicles:['pumper','th1']};
+    return head+steps(0)+'<form class="card" id="f-ev"><div class="grid"><div><label for="ev-name">Event name</label><input id="ev-name" required value="'+esc(x.name)+'" placeholder="e.g. Hazard reduction, ridge line"></div>'+
+    '<div><label for="ev-type">Type</label><select id="ev-type">'+EV_TYPES.map(t=>'<option'+(t===x.type?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
+    '<div><label for="ev-date">Date</label><input id="ev-date" type="date" required value="'+x.date+'"></div>'+
+    '<div><label for="ev-loc">Location</label><input id="ev-loc" value="'+esc(x.location)+'"></div></div>'+
+    '<label>Appliances going</label><div class="pick">'+APPL.map(a=>'<button type="button" data-a="tgVeh" data-x="'+a.id+'" class="'+(x.vehicles.includes(a.id)?'on':'')+'"><span class="box">'+(x.vehicles.includes(a.id)?'✓':'')+'</span>'+esc(a.label)+' <span class="small mute">'+a.seats.length+' seats</span></button>').join('')+'</div>'+
+    '<label for="ev-notes">Notes for the crew email</label><textarea id="ev-notes">'+esc(x.notes)+'</textarea>'+
+    '<div class="row" style="margin-top:14px"><button class="p" type="submit">Next: who\'s available →</button></div></form>';
+  }
+  const rc=recent();
+  if(st===1){
+    const list=db.members.slice().sort((a,b)=>(e.selfAvail.includes(b.id)-e.selfAvail.includes(a.id))||a.name.localeCompare(b.name));
+    return head+steps(1)+'<div class="card"><div class="row"><p class="note sp">Members who said they\'re available in the hub are ticked already. Tick anyone else, for example from RFS Active.</p><button class="s" data-a="availSelf">Tick everyone who said yes</button><button class="s" data-a="availClr">Clear</button></div><div class="pick">'+
+    list.map(m=>{const rcr=m.status==='Recruit',on=e.available.includes(m.id);
+      return '<button data-a="tgAvail" data-x="'+m.id+'" class="'+(on?'on':'')+'"'+(rcr?' disabled title="Recruits can\'t deploy until their FF course is done"':'')+'><span class="box">'+(on?'✓':'')+'</span><span class="who"><b>'+esc(m.name)+(e.selfAvail.includes(m.id)?' <span class="tag o">Said yes</span>':'')+'</b><span class="small mute">'+(rcr?'Recruit, not deployable':esc(summary(m)))+'</span></span></button>'}).join('')+
+    '</div><div class="row" style="margin-top:14px"><button data-a="step" data-x="0">← Back</button><span class="sp mute small">'+e.available.length+' ticked</span><button class="p" data-a="step" data-x="2">Next: assign seats →</button></div></div>';
+  }
+  const used=[];e.vehicles.forEach(v=>Object.values(e.assign[v]||{}).forEach(id=>id&&used.push(id)));
+  if(st===2){
+    const pool=e.available.map(M).filter(Boolean).sort((a,b)=>(rc[a.id]||0)-(rc[b.id]||0)||a.name.localeCompare(b.name));
+    return head+steps(2)+'<div class="card"><h3>Crew pool, least deployed first</h3><div class="chips" style="margin-top:8px">'+
+    pool.map(m=>'<span class="tag" style="opacity:'+(used.includes(m.id)?.4:1)+'"><span class="dot '+dotc(rc[m.id]||0)+'"></span> '+esc(m.name)+'</span>').join('')+'</div></div>'+
+    '<div class="grid">'+e.vehicles.map(v=>{const a=APPL.find(x=>x.id===v),as=e.assign[v]||{};
+      return '<div class="veh"><h3 class="'+(a.cls||'')+'">'+esc(a.label)+'<small>'+Object.values(as).filter(Boolean).length+' of '+a.seats.length+'</small></h3>'+a.seats.map(s=>'<div class="seat"><b>'+s+'</b><select data-c="seat" data-x="'+v+'|'+s+'" aria-label="'+esc(a.label+' '+s)+'"><option value="">Unassigned</option>'+
+        pool.map(m=>'<option value="'+m.id+'"'+(as[s]===m.id?' selected':'')+(used.includes(m.id)&&as[s]!==m.id?' disabled':'')+'>'+esc(m.name)+' ('+esc(summary(m))+')</option>').join('')+'</select></div>').join('')+'</div>'}).join('')+'</div>'+
+    '<div class="row" style="margin-top:14px"><button data-a="step" data-x="1">← Back</button><span class="sp"></span><button class="p" data-a="step" data-x="3">Next: review →</button></div>';
+  }
+  // step 3 review
+  const appr=db.members.filter(m=>APPROVERS.includes(m.role));
+  return head+steps(3)+'<div class="g2"><div class="card"><h2>Crew email preview</h2><div class="mail">'+esc(crewMail(e))+'</div></div><div><div class="card"><h2>Send</h2>'+
+  '<p class="small">To: '+esc(db.settings.emails.fcc)+' (FCC)<br>For review: '+esc(db.settings.emails.captain)+', '+esc(db.settings.emails.dc)+'</p>'+
+  (e.status==='committed'?'<p><span class="tag o">Committed</span> Logged to deployment history. Approved by '+esc(e.approver)+'.</p>':
+   e.status==='submitted'?'<p><span class="tag">Sent to FCC</span> Approved by '+esc(e.approver)+'.</p><button class="g" style="width:100%" data-a="commit">Crew is final: commit</button>':
+   '<label for="appr">Approved by</label><select id="appr"><option value="">Choose the approving officer</option>'+appr.map(m=>'<option'+(e.approver===m.name?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'</select><p class="note">Only the Captain or Senior Deputy can approve. Their name, and only theirs, goes on the email.</p>'+
+   '<button class="p" style="width:100%" data-a="submitEv">Send to FCC</button>')+
+  '</div><div class="row"><button data-a="step" data-x="2">← Back to seats</button><button data-a="delEv">Delete event</button></div></div></div>';
+}
+function crewMail(e){
+  const ap=db.members.find(m=>m.name===e.approver);
+  const lines=e.vehicles.map(v=>{const a=APPL.find(x=>x.id===v),as=e.assign[v]||{};
+    return a.label.toUpperCase()+'\n'+a.seats.map(s=>'  '+s.padEnd(8)+(as[s]?M(as[s]).name+' ('+summary(M(as[s]))+')':'Unassigned')).join('\n')}).join('\n\n');
+  return 'Crew assignment: '+e.name+'\n'+e.type+' · '+fdy(e.date)+(e.location?' · '+e.location:'')+'\n\n'+lines+(e.notes?'\n\nNotes: '+e.notes:'')+
+    '\n\nApproved by: '+(e.approver?e.approver+(ap?' ('+ap.role+')':''):'not yet approved')+sign;
+}
+// Attendance
+V.att=()=>{
+  const months=[...new Set(db.attendance.map(e=>monthKey(e.date)))].sort().reverse();
+  const mk=ui.month||months[0]||monthKey(today());
+  const list=db.attendance.filter(e=>monthKey(e.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)||a.in.localeCompare(b.in));
+  const by={};list.forEach(e=>by[e.act]=(by[e.act]||0)+1);const mx=Math.max(1,...Object.values(by));
+  const per={};list.forEach(e=>per[e.mid]=(per[e.mid]||0)+hrs(e));
+  const top=Object.entries(per).sort((a,b)=>b[1]-a[1]).slice(0,8);const tmx=Math.max(1,...top.map(t=>t[1]));
+  const mname=k=>{const[a,b]=k.split('-');return new Date(a,b-1,1).toLocaleDateString('en-AU',{month:'long',year:'numeric'})};
+  return '<div class="row" style="margin-bottom:14px"><h1 class="sp">Attendance</h1><div style="width:min(220px,100%)"><label for="month">Month</label><select id="month" data-c="month">'+
+  months.map(m=>'<option value="'+m+'"'+(m===mk?' selected':'')+'>'+mname(m)+'</option>').join('')+'</select></div></div>'+
+  '<div class="grid"><div class="card"><h2>Visits by activity</h2>'+ACTS.map(a=>'<div class="brow"><span class="small">'+esc(a)+'</span><div class="bar"><i style="width:'+((by[a]||0)/mx*100)+'%"></i></div><b>'+(by[a]||0)+'</b></div>').join('')+'</div>'+
+  '<div class="card"><h2>Most hours</h2>'+(top.length?top.map(([id,h])=>'<div class="brow"><span class="small">'+esc(M(id)?M(id).name:'Former member')+'</span><div class="bar"><i style="width:'+(h/tmx*100)+'%"></i></div><b>'+h.toFixed(1)+'</b></div>').join(''):'<p class="mute">No visits.</p>')+'</div></div>'+
+  '<div class="card"><div class="row"><h2 class="sp">All visits in '+mname(mk)+'</h2><button class="s" data-a="copyCsv">Copy as spreadsheet rows</button></div><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Member</th><th>Activity</th><th>In</th><th>Out</th><th>Hours</th><th></th></tr></thead><tbody>'+
+  list.map(e=>'<tr><td>'+fd(e.date)+'</td><td>'+esc(M(e.mid)?M(e.mid).name:'Former member')+(e.flag?' <span class="tag w">Check</span>':'')+(e.edited?' <span class="tag">Edited</span>':'')+'</td><td>'+esc(e.act)+'</td><td>'+e.in+'</td><td>'+(e.out||'<span class="tag o">Here now</span>')+'</td><td>'+(e.out?hrs(e).toFixed(1):'')+'</td><td><button class="s" data-a="editAtt" data-x="'+e.id+'">Fix</button></td></tr>').join('')+
+  '</tbody></table></div></div>'+
+  (()=>{const vl=db.visitors.filter(v=>monthKey(v.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)||a.in.localeCompare(b.in));
+   return '<div class="card"><h2>Visitors in '+mname(mk)+'</h2>'+(vl.length?'<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Visitor</th><th>Reason</th><th>Host</th><th>In</th><th>Out</th></tr></thead><tbody>'+
+   vl.map(v=>'<tr><td>'+fd(v.date)+'</td><td>'+esc(v.name)+(v.org?' <span class="small mute">'+esc(v.org)+'</span>':'')+'</td><td>'+esc(v.reason)+'</td><td>'+esc(v.host||'')+'</td><td>'+v.in+'</td><td>'+(v.out||'Still in')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="small mute">No visitors signed in this month.</p>')+'</div>'})();
+};
+V.emails=()=>'<h1 style="margin-bottom:10px">Email previews</h1><div class="banner">Email sending is off for the trial. Every email the hub would send is shown here instead, and nothing leaves the app.</div>'+
+  (db.outbox.length?db.outbox.map(m=>'<div class="card"><div class="row"><b class="sp">'+esc(m.subj)+'</b><span class="small mute">'+esc(m.at)+'</span></div><p class="small mute">To: '+esc(m.to)+'</p><div class="mail">'+esc(m.body)+'</div></div>').join(''):
+  '<div class="card"><p>No emails yet. Try adding a member, ticking off a team task, or sending a crew to the FCC.</p></div>');
+V.settings=()=>{
+  const em=db.settings.emails,k=LIVE?(db.settings.kioskServer||{on:false}):db.settings.kiosk;
+  const F=[['training','Training team'],['social','Social Media'],['o365','Office 365 admin'],['personnel','Personnel'],['dc','Deputy Captains (FYI copies)'],['secretary','Secretary (leaving only)'],['captain','Captain'],['fcc','Fire Control Centre (crew emails)']];
+  return '<h1 style="margin-bottom:16px">Settings</h1><div class="grid"><form class="card" id="f-set"><h2>Email addresses</h2>'+
+  F.map(([key,l])=>'<label for="em-'+key+'">'+l+'</label><input id="em-'+key+'" type="email" value="'+esc(em[key])+'">').join('')+
+  '<label class="row" style="color:var(--ink);margin-top:14px"><input type="checkbox" id="sending" style="width:auto;min-height:0" disabled> Send real emails (off for the trial)</label>'+
+  '<div class="row" style="margin-top:14px"><button class="p" type="submit">Save addresses</button></div></form>'+
+  '<div><div class="card"><h2>Station iPad kiosk</h2>'+(k.on?'<p><span class="tag o">Set up</span> The station iPad has been the kiosk since '+fdy(k.since)+'. Only it can log attendance.</p><button data-a="kiosk" data-x="off">Revoke kiosk</button>':
+    '<p><span class="tag r">Not set up</span> No device can log attendance right now.</p><button class="p" data-a="kiosk" data-x="on">Set up this device as the station kiosk</button>')+
+  '<p class="note">Revoking stops the old key at once, for example if the iPad is lost. Setting up makes a new secret key that only that device holds.</p></div>'+
+  '<div class="card"><h2>Appliances</h2>'+APPL.map(a=>'<div class="task"><b class="sp">'+esc(a.label)+'</b><span class="small mute">'+a.seats.join(', ')+'</span></div>').join('')+'</div>'+
+  '<div class="card"><h2>Executive roles</h2><p class="note">Members with these roles see the executive screens.</p><div>'+EXEC_ROLES.map(r=>'<span class="tag r">'+r+'</span>').join('')+'</div></div>'+
+  (LIVE?'<div class="card"><h2>This device</h2><p class="note">This device remembers the executive access code. Forget it on a shared or borrowed device.</p><button data-a="forget">Forget the code on this device</button></div>'+(db.members.length?'':'<div class="card"><h2>Sample data</h2><p class="note">The sheet is empty. Load 25 placeholder members, a few crew events and 8 weeks of sample attendance to try the hub. Delete those rows in the Sheet when you are done.</p><button class="p" data-a="sample">Load sample data</button></div>'):'<div class="card"><h2>Demo data</h2><p class="note">Changes you make are kept in this browser only. Reset to start the demo fresh.</p><button data-a="reset">Reset demo data</button></div>')+'</div></div>';
+};
+
+// ── KIOSK ───────────────────────────────────────────────────
+V.kiosk=()=>{
+  if(!db.settings.kiosk.on)return '<div class="kio locked"><h1>This device isn\'t the station kiosk</h1><p>Attendance can only be logged from the station iPad. An Admin can set it up in Settings.</p></div>';
+  const t=today(),now=new Date();
+  const inNow=db.attendance.filter(e=>e.date===t&&!e.out),visNow=db.visitors.filter(v=>v.date===t&&!v.out),total=inNow.length+visNow.length;
+  if(ui.kSel){
+    const m=M(ui.kSel),open=inNow.find(e=>e.mid===m.id);
+    return '<div class="kio"><button data-a="kBack" style="background:#2c2c2c;color:#fff;border-color:#444">← Back</button><h1 style="margin:18px 0 6px">'+esc(m.name)+'</h1>'+
+    (open?'<p>Signed in at '+open.in+' for '+esc(open.act)+'.</p><button class="p" style="min-height:76px;font-size:22px;width:min(420px,100%)" data-a="kOut" data-x="'+open.id+'">Sign out now</button>':
+    '<div style="margin:6px 0 14px;width:min(260px,100%)"><label for="k-time" style="color:#d9d3cc">Sign-in time</label><input type="time" id="k-time" value="'+hm(now)+'" max="'+hm(now)+'" style="font-size:22px;min-height:56px"><p class="small" style="color:#9a938c;margin:6px 0 0">Change it if you arrived earlier.</p></div>'+
+    '<p>What are you here for?</p><div class="acts">'+ACTS.map(a=>'<button data-a="kIn" data-x="'+esc(a)+'">'+esc(a)+'</button>').join('')+'</div>')+'</div>';
+  }
+  const q=(ui.kq||'').toLowerCase();
+  const list=db.members.filter(m=>!q||m.name.toLowerCase().includes(q)).sort(byName);
+  return '<div class="kio"><div class="row"><div class="sp"><h1>Station sign-in</h1><p style="color:#d9d3cc;margin:4px 0 0">Tap your name. Tap it again when you leave.</p></div><div class="clock" id="clock">'+hm(now)+'</div></div>'+
+  '<label for="kq" style="color:#d9d3cc;margin-top:18px">Find your name</label><input id="kq" data-c="kq" value="'+esc(ui.kq||'')+'" placeholder="Start typing" autocomplete="off">'+
+  '<div class="row" style="margin:12px 0 0;align-items:center"><p class="sp" style="color:#9fe0b6;margin:0">'+inNow.length+' members'+(visNow.length?' and '+visNow.length+' visitor'+(visNow.length>1?'s':''):'')+' signed in now</p>'+
+  (total?(ui.kAll?'<span style="color:#d9d3cc">Sign out all '+total+' now?</span> <button data-a="kAllNo" style="background:#2c2c2c;color:#fff;border-color:#444">Cancel</button> <button class="p" data-a="kAllYes">Yes, sign everyone out</button>':'<button data-a="kAll" style="background:#2c2c2c;color:#fff;border-color:#444">Sign all out</button>'):'')+'</div>'+
+  '<div class="row" style="margin-top:14px;align-items:center"><h2 class="sp" style="color:#fff;margin:0;font-size:20px">Visitors</h2><button data-a="kVis" style="background:#2b3a73;color:#fff;border-color:#5b6fb8;min-height:52px">+ Sign in a visitor</button></div>'+
+  visNow.map(v=>'<div class="vis"><div class="sp"><b>'+esc(v.name)+'</b><small>'+esc(v.reason)+(v.org?' · '+esc(v.org):'')+' · in since '+v.in+(v.host?' · with '+esc(v.host):'')+'</small></div><button data-a="kVisOut" data-x="'+v.id+'" style="background:#2c2c2c;color:#fff;border-color:#444">Sign out</button></div>').join('')+
+  '<h2 style="color:#fff;margin:18px 0 0;font-size:20px">Members</h2>'+
+  '<div class="names">'+list.map(m=>{const o=inNow.find(e=>e.mid===m.id);return '<button data-a="kPick" data-x="'+m.id+'" class="'+(o?'in':'')+'">'+esc(m.name)+(o?'<small>In since '+o.in+', '+esc(o.act)+'</small>':'')+'</button>'}).join('')+'</div></div>';
+};
+
+// ── Actions ─────────────────────────────────────────────────
+const ev=()=>db.events.find(x=>x.id===ui.ev);
+const A={
+  forget(){TH.signOut();location.reload()},
+  sample(){const s=seed();db.members=s.members;db.archived=s.archived;db.events=s.events;db.attendance=s.attendance;render();toast('Sample data loaded. Saving it to the sheet…')},
+  mode(x){if(ui.locked)return;if(LIVE&&!role)return;if(LIVE&&x==='exec'&&role!=='exec'){TH.askCode({exec:true,cancel:true,title:'Executive access',text:'The executive area needs the executive access code. This device will remember it.'}).then(()=>store.reload()).then(()=>A.mode('exec'),()=>{});return}ui.mode=x;ui.tab=TABS[x][0]?TABS[x][0][0]:'';ui.kSel=null;render();scrollTo(0,0)},
+  tab(x){if(ui.locked)return;ui.tab=x;ui.ev=null;render();scrollTo(0,0)},
+  selfAvail(id){const e=db.events.find(x=>x.id===Number(id)),i=e.selfAvail.indexOf(ui.me);if(i>=0)e.selfAvail.splice(i,1);else e.selfAvail.push(ui.me);render();toast(i>=0?'Removed. The crew leaders will see the change.':'Thanks. The crew leaders can see you\'re available.')},
+  onboard(){modal('<h2>Add new member</h2><form id="f-on"><div class="grid"><div><label for="on-first">First name</label><input id="on-first" required></div><div><label for="on-last">Last name</label><input id="on-last" required></div></div>'+
+    '<label for="on-email">Email</label><input id="on-email" type="email" required placeholder="name@example.com"><label for="on-phone">Phone</label><input id="on-phone" inputmode="tel">'+
+    '<p class="note">They join as a recruit. Training, Social Media, Office 365 and Personnel each get an email, and the recruit gets a welcome email.</p><div class="row"><button type="button" data-a="close">Cancel</button><span class="sp"></span><button class="p" type="submit">Add and notify teams</button></div></form>')},
+  editM(id){const m=M(id);ui.mSel=m.id;
+    modal('<h2>'+esc(m.name)+'</h2><form id="f-m"><div class="grid"><div><label for="m-role">Brigade role</label><select id="m-role"><option value="">Member</option>'+EXEC_ROLES.map(r=>'<option'+(m.role===r?' selected':'')+'>'+r+'</option>').join('')+'</select></div>'+
+    '<div><label for="m-access">Hub access</label><select id="m-access">'+['Member','Executive','Admin'].map(a=>'<option'+(m.access===a?' selected':'')+'>'+a+'</option>').join('')+'</select></div></div>'+
+    '<div class="grid"><div><label for="m-email">Email</label><input id="m-email" type="email" value="'+esc(m.email)+'"></div><div><label for="m-phone">Phone</label><input id="m-phone" value="'+esc(m.phone)+'"></div></div>'+
+    '<label>Qualifications</label>'+SKILLS.map(g=>'<div class="small mute" style="margin:8px 0 4px">'+g.g+'</div><div class="chips">'+g.list.map(s=>'<button type="button" class="chip '+(m.skills.includes(s)?'on':'')+'" data-a="chip" data-x="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>').join('')+
+    '<div class="row" style="margin-top:16px"><button type="button" data-a="offboard" data-x="'+m.id+'">Member is leaving</button><span class="sp"></span><button type="button" data-a="close">Cancel</button><button class="p" type="submit">Save</button></div></form>')},
+  chip(x,b){b.classList.toggle('on')},
+  offboard(id){const m=M(id);modal('<h2>'+esc(m.name)+' is leaving?</h2><p>They move to the archive. Personnel, Office 365, Social Media and the Secretary each get an email to remove access and records, and the Deputies and Training get an FYI.</p><div class="row"><button data-a="editM" data-x="'+m.id+'">Back</button><span class="sp"></span><button class="p" data-a="doOff" data-x="'+m.id+'">Confirm leaving</button></div>')},
+  doOff(id){const m=M(id),em=db.settings.emails,t=today();
+    db.members=db.members.filter(x=>x.id!==m.id);
+    db.archived.unshift({id:m.id,name:m.name,role:m.role,email:m.email,left:t,offboard:{personnel:'',o365:'',social:'',secretary:''}});
+    OFF_TEAMS.forEach(([k,l])=>mail(em[k],'Member departure: '+m.name,'Hi '+l+',\n\n'+m.name+' (ID '+m.id+') has left the brigade. Please remove their access and update records, then tap Mark done in the hub.'+sign));
+    mail(em.dc+', '+em.training,'FYI: member departure, '+m.name,'No action needed. '+m.name+' (ID '+m.id+') has left the brigade.'+sign);
+    close();ui.tab='joining';render();toast(m.name+' archived. 5 emails previewed.')},
+  ack(x){const[id,k]=x.split('|');M(id).onboard[k]=today();render();toast('Marked done')},
+  ackOff(x){const[id,k]=x.split('|');db.archived.find(a=>a.id===Number(id)).offboard[k]=today();render();toast('Marked done')},
+  ffDone(id){const m=M(id),em=db.settings.emails;m.status='Active';if(!m.skills.includes('BF'))m.skills.push('BF');
+    mail(em.personnel,'Onboarding complete: '+m.name,'Hi Personnel,\n\n'+m.name+' (ID '+m.id+') has passed the Firefighter course. Please add them to the duty roster.'+sign);
+    mail(m.email,'Training complete: welcome to active duty, '+m.name.split(' ')[0],'Hi '+m.name.split(' ')[0]+',\n\nCongratulations, you\'ve passed your Firefighter course and are now an active member of Terrey Hills Brigade. You can now mark yourself available for events in the hub.'+sign);
+    mail(em.dc+', '+em.training,'FYI: FF course complete, '+m.name,'No action needed. '+m.name+' is now an active member.'+sign);
+    render();toast(m.name+' is now active. 3 emails previewed.')},
+  newEv(){ui.ev=-1;ui.step=0;ui.draftVeh=['pumper','th1'];render()},
+  openEv(id){ui.mode='exec';ui.tab='crews';ui.ev=Number(id);const e=ev();ui.step=e.status==='draft'?(e.available.length?2:1):3;
+    if(e.status==='draft'&&!e.available.length)e.available=e.selfAvail.filter(i=>M(i)&&M(i).status==='Active');render();scrollTo(0,0)},
+  evBack(){ui.ev=null;render()},
+  tgVeh(id,b){b.classList.toggle('on');b.querySelector('.box').textContent=b.classList.contains('on')?'✓':''},
+  step(x){ui.step=Number(x);if(ui.step===3){const e=ev();if(e.status==='draft')e.status='review'}if(ui.step<3){const e=ev();if(e.status==='review')e.status='draft'}render();scrollTo(0,0)},
+  tgAvail(id){const e=ev(),i=e.available.indexOf(Number(id));if(i>=0){e.available.splice(i,1);Object.values(e.assign).forEach(s=>Object.keys(s).forEach(k=>{if(s[k]===Number(id))delete s[k]}))}else e.available.push(Number(id));render()},
+  availSelf(){const e=ev();e.selfAvail.forEach(i=>{if(M(i)&&M(i).status==='Active'&&!e.available.includes(i))e.available.push(i)});render()},
+  availClr(){const e=ev();e.available=[];e.vehicles.forEach(v=>e.assign[v]={});render()},
+  submitEv(){const e=ev(),ap=$('appr').value;if(!ap){toast('Choose the approving officer first');return}
+    if(!Object.values(e.assign).some(s=>Object.values(s).some(Boolean))){toast('Assign at least one seat first');return}
+    e.approver=ap;e.status='submitted';const em=db.settings.emails,subj='Crew assignment: '+e.name+', '+fd(e.date);
+    mail(em.fcc,subj,crewMail(e));mail(em.captain+', '+em.dc,'For review: '+subj,crewMail(e));render();toast('Crew email previewed for the FCC and officers')},
+  commit(){const e=ev();e.status='committed';render();toast('Committed. Added to deployment history.')},
+  delEv(){modal('<h2>Delete this event?</h2><p>'+esc(ev().name)+' and its crew will be removed. This can\'t be undone.</p><div class="row"><button data-a="close">Cancel</button><span class="sp"></span><button class="p" data-a="doDel">Delete</button></div>')},
+  doDel(){db.events=db.events.filter(x=>x.id!==ui.ev);ui.ev=null;close();render();toast('Event deleted')},
+  editAtt(id){const e=db.attendance.find(x=>x.id===Number(id));ui.aSel=e.id;
+    modal('<h2>Fix visit</h2><p>'+esc(M(e.mid)?M(e.mid).name:'Former member')+' · '+fd(e.date)+'</p>'+(e.flag?'<p class="banner">'+esc(e.flag)+'</p>':'')+'<form id="f-att"><label for="a-act">Activity</label><select id="a-act">'+ACTS.map(a=>'<option'+(a===e.act?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select>'+
+    '<div class="grid"><div><label for="a-in">Time in</label><input id="a-in" type="time" value="'+e.in+'"></div><div><label for="a-out">Time out</label><input id="a-out" type="time" value="'+(e.out||'')+'"></div></div>'+
+    '<p class="note">The change is recorded against the entry.</p><div class="row"><button type="button" data-a="delAtt">Delete visit</button><span class="sp"></span><button type="button" data-a="close">Cancel</button><button class="p" type="submit">Save</button></div></form>')},
+  delAtt(){db.attendance=db.attendance.filter(x=>x.id!==ui.aSel);close();render();toast('Visit deleted')},
+  copyCsv(){const mk=ui.month||[...new Set(db.attendance.map(e=>monthKey(e.date)))].sort().pop();
+    const rows=[['Date','Member','Activity','In','Out','Hours']].concat(db.attendance.filter(e=>monthKey(e.date)===mk).map(e=>[e.date,M(e.mid)?M(e.mid).name:'Former member',e.act,e.in,e.out,hrs(e).toFixed(1)]));
+    const txt=rows.map(r=>r.join('\t')).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>toast('Copied. Paste into a spreadsheet.'),()=>toast('Copy was blocked by the browser'))},
+  kiosk(x){if(LIVE){if(x==='on')modal('<h2>Make this device the station kiosk?</h2><p>This device will lock to station sign-in and forget the executive code. Any other kiosk stops working. Do this on the station iPad.</p><div class="row"><button data-a="close">Cancel</button><span class="sp"></span><button class="p" data-a="kioskGo">Yes, set it up</button></div>');else TH.call('kioskRevoke').then(()=>store.reload()).then(()=>toast('Kiosk revoked. The old key no longer works.'),e=>toast(e.message));return}db.settings.kiosk={on:x==='on',since:today()};render();toast(x==='on'?'This device is now the station kiosk':'Kiosk revoked. The old key no longer works.')},
+  reset(){modal('<h2>Reset demo data?</h2><p>All changes made in this browser go back to the sample brigade.</p><div class="row"><button data-a="close">Cancel</button><span class="sp"></span><button class="p" data-a="doReset">Reset</button></div>')},
+  doReset(){db=seed();close();render();toast('Demo data reset')},
+  kioskGo(){close();TH.call('kioskEnrol').then(j=>{TH.kioskKey(j.key);TH.code('');location.hash='station-ipad';location.reload()},e=>toast(e.message))},
+  kPick(id){ui.kSel=Number(id);render();scrollTo(0,0)},
+  kBack(){ui.kSel=null;render()},
+  kAll(){ui.kAll=true;render()},
+  kVis(){const nw=hm(new Date());modal('<h2>Sign in a visitor</h2><form id="f-vis"><label for="v-name">Visitor\'s name</label><input id="v-name" required autocomplete="off">'+
+    '<label for="v-reason">Reason for visit</label><select id="v-reason">'+VREASONS.map(r=>'<option>'+r+'</option>').join('')+'</select>'+
+    '<label for="v-org">Organisation (optional)</label><input id="v-org" autocomplete="off">'+
+    '<label for="v-host">Member hosting them (optional)</label><select id="v-host"><option value="">None</option>'+active().sort(byName).map(m=>'<option>'+esc(m.name)+'</option>').join('')+'</select>'+
+    '<label for="v-time">Sign-in time</label><input type="time" id="v-time" value="'+nw+'" max="'+nw+'">'+
+    '<div class="row" style="margin-top:14px"><button type="button" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">Cancel</button><button class="p" type="submit">Sign in visitor</button></div></form>')},
+  kVisOut(id){const v=db.visitors.find(x=>x.id===Number(id));const nw=hm(new Date());v.out=nw<v.in?v.in:nw;render();toast('Signed out: '+v.name+'. Thanks for visiting!')},
+  kAllNo(){ui.kAll=false;render()},
+  kAllYes(){const t=today(),nw=hm(new Date());let n=0;db.attendance.concat(db.visitors).forEach(e=>{if(e.date===t&&!e.out){e.out=nw<e.in?e.in:nw;n++}});ui.kAll=false;render();toast('Signed out '+n+(n===1?' person':' people')+' at '+nw)},
+  kIn(act){const m=M(ui.kSel),nw=hm(new Date()),ti=$('k-time'),v=ti&&/^\d\d:\d\d$/.test(ti.value)?ti.value:nw,tin=v>nw?nw:v;db.attendance.push({id:Date.now(),mid:m.id,date:today(),act,in:tin,out:'',flag:'',edited:tin!==nw});ui.kSel=null;ui.kq='';render();toast('Signed in: '+m.name+', '+act+' from '+tin)},
+  kOut(id){const e=db.attendance.find(x=>x.id===Number(id));e.out=hm(new Date());if(e.out<=e.in)e.out=e.in;ui.kSel=null;ui.kq='';render();toast('Signed out: '+M(e.mid).name+'. Thanks!')},
+  close(){close()}
+};
+const C={
+  me(v){ui.me=Number(v);if(LIVE)TH.pref('me',String(v));render()},
+  q(v){ui.q=v;const p=$('q').selectionStart;render();const i=$('q');i.focus();i.setSelectionRange(p,p)},
+  kq(v){ui.kq=v;const p=$('kq').selectionStart;render();const i=$('kq');i.focus();i.setSelectionRange(p,p)},
+  month(v){ui.month=v;render()},
+  seat(v,el){const e=ev(),[veh,s]=el.dataset.x.split('|');if(v)e.assign[veh][s]=Number(v);else delete e.assign[veh][s];render()}
+};
+const SUB={
+  'f-me'(){const m=M(ui.me);m.phone=$('me-phone').value.trim();m.emergency=$('me-emerg').value.trim();render();toast('Your details are saved')},
+  'f-on'(){const f=$('on-first').value.trim(),l=$('on-last').value.trim(),em=$('on-email').value.trim(),ph=$('on-phone').value.trim(),name=f+' '+l,id=Math.max(0,...db.members.map(m=>Number(m.id)||0),...db.archived.map(m=>Number(m.id)||0))+1,S=db.settings.emails;
+    db.members.push({id,name,role:'',access:'Member',skills:[],status:'Recruit',email:em,phone:ph,emergency:'',joined:today(),onboard:{training:'',social:'',o365:'',personnel:''}});
+    ON_TEAMS.forEach(([k,lab])=>mail(S[k],'New member: '+name,'Hi '+lab+',\n\nA new member has joined and needs your part of the setup.\n\nName: '+name+'\nEmail: '+em+'\nPhone: '+(ph||'not given')+'\nMember ID: '+id+'\n\nTap Mark done in the hub when it\'s finished.'+sign));
+    mail(em,'Welcome to Terrey Hills Brigade, '+f,'Hi '+f+',\n\nWelcome to Terrey Hills Brigade. Your membership is registered and our Training, Social Media, Office 365 and Personnel teams will be in touch over the coming days.'+sign);
+    close();ui.tab='joining';render();toast(name+' added. 5 emails previewed.')},
+  'f-m'(){const m=M(ui.mSel);m.role=$('m-role').value;m.access=$('m-access').value;m.email=$('m-email').value.trim();m.phone=$('m-phone').value.trim();
+    m.skills=[...document.querySelectorAll('#f-m .chip.on')].map(b=>b.textContent);close();render();toast('Saved '+m.name)},
+  'f-ev'(){const veh=[...document.querySelectorAll('#f-ev .pick .on')].map(b=>b.dataset.x);if(!veh.length){toast('Pick at least one appliance');return}
+    let e=ev();if(!e){e={id:Date.now(),status:'draft',approver:'',available:[],selfAvail:[],assign:{}};db.events.push(e);ui.ev=e.id}
+    Object.assign(e,{name:$('ev-name').value.trim(),type:$('ev-type').value,date:$('ev-date').value,location:$('ev-loc').value.trim(),notes:$('ev-notes').value.trim(),vehicles:veh});
+    veh.forEach(v=>{if(!e.assign[v])e.assign[v]={}});Object.keys(e.assign).forEach(v=>{if(!veh.includes(v))delete e.assign[v]});
+    if(!e.available.length)e.available=e.selfAvail.filter(i=>M(i)&&M(i).status==='Active');ui.step=1;render();scrollTo(0,0)},
+  'f-vis'(){const n=$('v-name').value.trim();if(!n){toast('Enter the visitor\'s name');return}const nw=hm(new Date()),ti=$('v-time').value,tin=/^\d\d:\d\d$/.test(ti)&&ti<=nw?ti:nw;
+    db.visitors.push({id:Date.now(),name:n,reason:$('v-reason').value,org:$('v-org').value.trim(),host:$('v-host').value,date:today(),in:tin,out:''});close();render();toast('Signed in visitor: '+n)},
+  'f-att'(){const e=db.attendance.find(x=>x.id===ui.aSel);e.act=$('a-act').value;e.in=$('a-in').value||e.in;e.out=$('a-out').value;e.flag='';e.edited=true;close();render();toast('Visit updated')},
+  'f-set'(){Object.keys(db.settings.emails).forEach(k=>{const i=$('em-'+k);if(i)db.settings.emails[k]=i.value.trim()});render();toast('Addresses saved')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;e.preventDefault();A[b.dataset.a](b.dataset.x,b)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.c==='q'||t.dataset.c==='kq')C[t.dataset.c](t.value,t)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.c&&t.dataset.c!=='q'&&t.dataset.c!=='kq')C[t.dataset.c](t.value,t)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=SUB[e.target.id];if(f)f()});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+setInterval(()=>{const c=$('clock');if(c)c.textContent=hm(new Date())},15000);
+
+function fromHash(){const h=location.hash.slice(1),hm={'station-ipad':'kiosk',member:'member',executive:'exec'};if(h==='station-ipad')ui.locked=true;if(ui.locked){ui.mode='kiosk';ui.tab='';return}if(hm[h]){ui.mode=hm[h];ui.tab=TABS[ui.mode][0]?TABS[ui.mode][0][0]:'';ui.ev=null;ui.kSel=null}}
+addEventListener('hashchange',()=>{fromHash();render()});
+function start(d){
+  db=load();autoClose();
+  ui=Object.assign({mode:'exec',tab:'dash',me:10,ev:null,step:0,q:'',kq:'',kSel:null,month:''},d&&d.ui||{});
+  if(!M(ui.me))ui.me=db.members[0].id;
+  fromHash();
+  if(ui.ev&&!ev())ui.ev=null;
+  render();
+}
+// ── Live: data from the brigade's Google Sheet ─────────────
+const blank=()=>({members:[],archived:[],events:[],attendance:[],visitors:[],outbox:[],settings:{emails:seed().settings.emails,kiosk:{on:false,since:''},kioskServer:{on:false},sending:false},nextId:1});
+const TABLES_ALL=['Members','Archived','Events','Attendance','Visitors','EmailPreviews','Settings'];
+const WRITABLE={exec:TABLES_ALL,member:['Members','Events'],kiosk:['Attendance','Visitors']};
+function softRender(){const a=document.activeElement;if($('modal').classList.contains('on')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){pendingRender=true;return}render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(pendingRender&&!$('modal').classList.contains('on')&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){pendingRender=false;render()}},0));
+function fromSheet(d,info){
+  const S=blank().settings;(d.Settings||[]).forEach(r=>{if(r.id.startsWith('email.'))S.emails[r.id.slice(6)]=r.value});
+  role=info.role;S.kiosk={on:role==='kiosk',since:''};S.kioskServer=info.kioskStatus||{on:false};
+  db={members:d.Members||[],archived:d.Archived||[],events:d.Events||[],attendance:d.Attendance||[],visitors:d.Visitors||[],
+    outbox:(d.EmailPreviews||[]).sort((a,b)=>b.id-a.id),settings:S,nextId:1};
+  db.events.forEach(e=>{e.selfAvail=e.selfAvail||[];e.available=e.available||[];e.assign=e.assign||{};e.vehicles=e.vehicles||[]});
+  db.members.forEach(m=>{m.skills=m.skills||[];if(m.status==='Recruit'&&!m.onboard)m.onboard={training:'',social:'',o365:'',personnel:''}});
+  db.archived.forEach(a=>{a.offboard=a.offboard||null});
+  if(role==='kiosk'){ui.locked=true;ui.mode='kiosk';ui.tab=''}
+  else if(role==='member'&&ui.mode==='exec'){ui.mode='member';ui.tab='home'}
+  if(!M(ui.me)){const p=Number(TH.pref('me'));ui.me=M(p)?p:(db.members.slice().sort(byName)[0]||{}).id}
+}
+function afterSheet(info){
+  if(role!=='member')autoClose();
+  if(info.first){if(role==='exec'){ui.mode='exec';ui.tab='dash'}fromHash();if(role==='member'&&ui.mode==='exec'){ui.mode='member';ui.tab='home'}render()}else softRender();
+}
+const toSheet=()=>({Members:db.members,Archived:db.archived,Events:db.events,Attendance:db.attendance,Visitors:db.visitors,EmailPreviews:db.outbox,
+  Settings:Object.entries(db.settings.emails).map(([k,v])=>({id:'email.'+k,value:v}))});
+async function liveStart(){
+  db=blank();
+  ui={mode:'member',tab:'home',me:null,ev:null,step:0,q:'',kq:'',kSel:null,month:''};
+  if(!TH.code()&&!TH.kioskKey())await TH.askCode({text:'Type the brigade access code. Executives: use the executive code. This device remembers it.'});
+  store=TH.store({tables:TABLES_ALL,read:toSheet,write:fromSheet,after:afterSheet,writable:r=>WRITABLE[r]||[],interval:30000,
+    onRejected:()=>toast('Some changes need the executive code, so they were not saved'),
+    onAuth:()=>location.reload()});
+  try{await store.start()}catch(e){
+    if(e.auth){TH.signOut();if(TH.kioskKey()){TH.kioskKey('');$('main').innerHTML='<div class="kio locked"><h1>This device is no longer the station kiosk</h1><p>An executive revoked it. Reload the page and type an access code to continue.</p></div>';return}location.reload();return}
+    $('main').innerHTML='<div class="card"><h2>Can\'t reach the brigade sheet</h2><p>Check the internet connection, then reload the page.</p><p class="note">'+esc(e.message)+'</p></div>';
+  }
+}
+if(LIVE)liveStart();else start({});
+}
+</script>
+</body>
+</html>
