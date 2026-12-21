@@ -5,5 +5,5 @@
    only on this device.
 */
 window.TH_CONFIG = {
-  API_URL: ''
+  API_URL: 'https://script.google.com/macros/s/AKfycbzGiHGoEUnvH36m1Lz3XSkot3yusllCtsoANg0curC82WWfQu-OFJPwbZSCgq710lz3/exec'
 };
