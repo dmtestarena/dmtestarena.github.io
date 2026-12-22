@@ -255,7 +255,7 @@ function seed(){
   const archived=[{id:25,name:'Jesse Doyle',role:'',email:'jesse@example.com',left:ymd(addD(t,-4)),offboard:{personnel:ymd(addD(t,-3)),o365:'',social:ymd(addD(t,-2)),secretary:''}}];
   return{members,archived,events,attendance:att,outbox:[],
     settings:{emails:{training:'training@example.com',social:'social@example.com',o365:'o365@example.com',personnel:'personnel@thrfb.org.au',
-      dc:'deputies@example.com',secretary:'secretary@example.com',captain:'captain@thrfb.org.au',fcc:'fcc@example.com'},
+      dc:'deputies@example.com',secretary:'secretary@example.com',captain:'captain@thrfb.org.au',fcc:'fcc@example.com',cso:'cso@example.com'},
       kiosk:{on:true,since:ymd(addD(t,-60))},sending:false},
     nextId:26};
 }
@@ -505,7 +505,7 @@ V.emails=()=>'<h1 style="margin-bottom:10px">Email previews</h1><div class="bann
   '<div class="card"><p>No emails yet. Try adding a member, ticking off a team task, or sending a crew to the FCC.</p></div>');
 V.settings=()=>{
   const em=db.settings.emails,k=LIVE?(db.settings.kioskServer||{on:false}):db.settings.kiosk;
-  const F=[['training','Training team'],['social','Social Media'],['o365','Office 365 admin'],['personnel','Personnel'],['dc','Deputy Captains (FYI copies)'],['secretary','Secretary (leaving only)'],['captain','Captain'],['fcc','Fire Control Centre (crew emails)']];
+  const F=[['training','Training team'],['social','Social Media'],['o365','Office 365 admin'],['personnel','Personnel'],['dc','Deputy Captains (FYI copies)'],['secretary','Secretary (leaving only)'],['captain','Captain'],['fcc','Fire Control Centre (crew emails)'],['cso','Community Safety Officer (hydrant faults)']];
   return '<h1 style="margin-bottom:16px">Settings</h1><div class="grid"><form class="card" id="f-set"><h2>Email addresses</h2>'+
   F.map(([key,l])=>'<label for="em-'+key+'">'+l+'</label><input id="em-'+key+'" type="email" value="'+esc(em[key])+'">').join('')+
   '<label class="row" style="color:var(--ink);margin-top:14px"><input type="checkbox" id="sending" style="width:auto;min-height:0" disabled> Send real emails (off for the trial)</label>'+

@@ -78,7 +78,7 @@ ul{margin:6px 0 12px;padding-left:20px}
     <a class="tile" href="checks.html"><span class="ic">🚒</span><b>Truck Checks</b><i>Vehicle inspection log</i></a>
     <a class="tile" href="weather.html"><span class="ic">🌤️</span><b>Weather</b><i>Fire weather &amp; conditions</i></a>
     <a class="tile" href="new-member.html"><span class="ic">🆕</span><b>New Member</b><i>Onboarding &amp; induction</i></a>
-    <button class="tile" data-open="ops"><span class="ic">🧰</span><b>Ops Tools</b><i>Crews, hydrants &amp; trails</i></button>
+    <button class="tile" data-open="ops"><span class="ic">🧰</span><b>Ops Tools</b><i>Hydrants, crews &amp; trails</i></button>
     <button class="tile g" data-open="admin"><span class="lock" aria-label="Restricted">🔒</span><span class="ic">👥</span><b>Personnel / Admin</b><i>Restricted brigade records</i></button>
   </div>
 
@@ -115,8 +115,9 @@ const P={
     '<h3>KBDI: Keetch-Byram Drought Index</h3><p>KBDI is a score from 0 to about 200 of how dry the soil and fuels are: 0 is saturated and 200 is as dry as it gets. It is worked out each day from rainfall and maximum temperature. The Bureau of Meteorology calculates it across Australia and feeds it into the drought factor behind fire danger.</p>'+
     '<p class="note">In the Google version, the hub\'s server code can fetch the day\'s figures on a timer and keep them in a Weather tab of the sheet, so the page loads fast and nothing passes through Claude.</p>'+
     '<p><a class="p" href="https://www.bom.gov.au/nsw/">Bureau of Meteorology NSW forecasts</a></p>'],
-  ops:['Ops Tools',()=>'<h3>Crew builder</h3><p>Build a crew for a hazard reduction or strike team across the Pumper, 1, 9 and PC, then send it to the FCC.</p><p><a class="p" href="'+HUB+'#executive">Open crews</a></p>'+
-    '<h3>Still to add</h3><ul><li>Hydrant map for the brigade area</li><li>Fire trail list with gates and access notes</li><li>Fire behaviour quick reference</li></ul><p class="note">Ingleside\'s page has these as tools. Tell me which ones Terrey Hills wants first.</p>'],
+  ops:['Ops Tools',()=>'<h3>Hydrants</h3><p>Map and register of the street hydrants in Terrey Hills, colour-coded by condition. Find the hydrants near you, record a check (cleared, flushed, painted, road marking) and flag faults for Sydney Water.</p><p><a class="p" href="hydrants.html">Open hydrants</a> <a class="p" href="hydrants.html#near">Hydrants near me</a></p>'+
+    '<h3>Crew builder</h3><p>Build a crew for a hazard reduction or strike team across the Pumper, 1, 9 and PC, then send it to the FCC.</p><p><a class="p" href="'+HUB+'#executive">Open crews</a></p>'+
+    '<h3>Still to add</h3><ul><li>Fire trail list with gates and access notes</li><li>Fire behaviour quick reference</li></ul><p class="note">Ingleside\'s page has these as tools. Tell me which ones Terrey Hills wants next.</p>'],
   admin:['Personnel / Admin',()=>'<p>🔒 Restricted to the executive: Captain, Senior Deputy Captain, Deputy Captains, President, Vice President, Secretary, Treasurer and Personnel Officer.</p>'+
     '<p class="note">The executive area asks for the executive access code the first time you open it on a device.</p><h3>Inside</h3><ul><li>Members, roles and qualifications</li><li>Joining and leaving checklists</li><li>Attendance reports</li><li>Settings and the station iPad</li></ul><p><a class="p" href="'+HUB+'#executive">Open Personnel / Admin</a></p>'],
   'link-nb':['NB Member Hub',()=>linkLater('NB Member Hub','The Northern Beaches district member hub for PPE, PPC and training forms.')],
