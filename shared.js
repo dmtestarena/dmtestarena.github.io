@@ -198,5 +198,11 @@
     }
   }
 
+  // ── Opening without signal ────────────────────────────────────────────────
+  // sw.js keeps a copy of the site on this device. updateViaCache makes the browser always ask for the latest sw.js.
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); // the site still works without it
+  }
+
   window.Hub = { byId, esc, html, toast, newId, update, isEdited, pad, ymd, hm, addDays, fromSydney, timeText, dateText, dialog, shrinkPhoto };
 })();
