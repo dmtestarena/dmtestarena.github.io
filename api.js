@@ -296,6 +296,7 @@
      o.write(data, info)  replace the page's data with fresh rows from the Sheet
      o.after(info) runs after that; changes made here are saved
      o.writable(role)     tabs this device may change
+     o.onRejected(rejected, problems)  some changes weren't allowed. problems: [{ tab, id, why }]
      o.interval    ms between checks for other people's changes while someone is using the page
      o.recent      optional { Attendance: '2026-04-01' }: leave older records out until
                    store.loadOlder('Attendance') asks for them. info.older says what was left out. */
@@ -389,7 +390,7 @@
       var rejected = j.rejected || [], tabs = Object.keys(s.changes);
       rev = j.rev;
       if (j.ids) Object.keys(j.ids).forEach(function (t) { renumber(t, j.ids[t]); });
-      if (!j.revs) { have = {}; tellRejected(rejected); return true; }
+      if (!j.revs) { have = {}; tellRejected(rejected, j.problems); return true; }
       tabs.forEach(function (t) {
         if (server[t]) applyOps(server[t], s.changes[t].filter(function (op) { return rejected.indexOf(t + ' ' + op.id) < 0; }), t);
       });
@@ -401,10 +402,10 @@
         if (!(t in have)) return;
         if (stale(t)) { have[t] = 0; reload = true; } else have[t] = j.revs[t];
       });
-      tellRejected(rejected);
+      tellRejected(rejected, j.problems);
       return reload;
     }
-    function tellRejected(rejected) { if (rejected.length && o.onRejected) o.onRejected(rejected); }
+    function tellRejected(rejected, problems) { if (rejected.length && o.onRejected) o.onRejected(rejected, problems || []); }
     /** The backend gave a new record a different ID, so later changes must use it. */
     function renumber(t, ids) {
       var list = outbox.all();

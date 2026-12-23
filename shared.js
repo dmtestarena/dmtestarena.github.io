@@ -11,6 +11,16 @@
   /** Makes text safe to put in a page, so nothing anyone types can run as code. */
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => HTML_CODES[c]);
 
+  /**
+   * Builds HTML from a template: html`<p>${esc(name)}</p>`. Line breaks and indents in the
+   * template are left out, lists are joined, and false, null and undefined show nothing.
+   * It does not make text safe: put esc() around anything a person typed.
+   */
+  function html(parts, ...values) {
+    const show = v => Array.isArray(v) ? v.join('') : v === false || v === null || v === undefined ? '' : String(v);
+    return parts.map((part, i) => part.replace(/\n\s*/g, '') + (i < values.length ? show(values[i]) : '')).join('');
+  }
+
   /** Shows a short message at the bottom of the screen. The page needs <div id="toast">. */
   function toast(text, ms = 2600) {
     const box = byId('toast');
@@ -18,6 +28,64 @@
     box.style.display = 'block';
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => { box.style.display = 'none'; }, ms);
+  }
+
+  /** An ID for a new record: the time in milliseconds, moved on if that one was just used. */
+  let lastId = 0;
+  const newId = () => (lastId = Math.max(lastId + 1, Date.now()));
+
+  // ── Redrawing part of a page ──────────────────────────────────────────────
+
+  /**
+   * Makes a box match new HTML by changing only what is different. What someone is typing, the
+   * keyboard position and the scrolling stay as they are.
+   * Things in a list are recognised by id, data-key, or data-a with data-x.
+   */
+  function update(box, markup) {
+    const focused = document.activeElement, next = document.createElement('template');
+    next.innerHTML = markup;
+    matchChildren(box, next.content);
+    if (focused !== document.activeElement && box.contains(focused)) focused.focus({ preventScroll: true });
+  }
+  function keyOf(node) {
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    return node.id || node.dataset.key || (node.dataset.a ? node.dataset.a + '|' + (node.dataset.x || '') : '');
+  }
+  function matchChildren(old, next) {
+    const wanted = [...next.childNodes], keys = new Set(wanted.map(keyOf));
+    [...old.childNodes].forEach(node => { if (keyOf(node) && !keys.has(keyOf(node))) node.remove(); });
+    let here = old.firstChild;
+    wanted.forEach(want => {
+      const key = keyOf(want), same = node => node.nodeName === want.nodeName && keyOf(node) === key;
+      let match = here;
+      while (match && !same(match)) match = key ? match.nextSibling : null;
+      if (!match) { old.insertBefore(want, here); return; }
+      if (match === here) here = here.nextSibling; else old.insertBefore(match, here);
+      matchNode(match, want);
+    });
+    while (here) { const extra = here; here = here.nextSibling; extra.remove(); }
+  }
+  function matchNode(old, next) {
+    if (old.nodeType !== Node.ELEMENT_NODE) { if (old.data !== next.data) old.data = next.data; return; }
+    const isField = /^(INPUT|SELECT|TEXTAREA)$/.test(old.nodeName), keep = isField && isEdited(old);
+    [...old.attributes].forEach(a => { if (!next.hasAttribute(a.name)) old.removeAttribute(a.name); });
+    [...next.attributes].forEach(a => { if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value); });
+    matchChildren(old, next);
+    if (isField && !keep) resetField(old);
+  }
+
+  const startingOption = select => Math.max(0, [...select.options].findIndex(o => o.defaultSelected));
+  const isTick = field => field.type === 'checkbox' || field.type === 'radio';
+  /** Has someone changed this form field since the page filled it in? */
+  function isEdited(field) {
+    if (field.nodeName === 'SELECT') return field.options.length > 0 && field.selectedIndex !== startingOption(field);
+    return isTick(field) ? field.checked !== field.defaultChecked : field.value !== field.defaultValue;
+  }
+  function resetField(field) {
+    if (!isEdited(field)) return;
+    if (field.nodeName === 'SELECT') field.selectedIndex = startingOption(field);
+    else if (isTick(field)) field.checked = field.defaultChecked;
+    else field.value = field.defaultValue;
   }
 
   // ── Dates and times ───────────────────────────────────────────────────────
@@ -122,5 +190,5 @@
     }
   }
 
-  window.Hub = { byId, esc, toast, pad, ymd, hm, addDays, fromSydney, timeText, dateText, dialog, shrinkPhoto };
+  window.Hub = { byId, esc, html, toast, newId, update, isEdited, pad, ymd, hm, addDays, fromSydney, timeText, dateText, dialog, shrinkPhoto };
 })();

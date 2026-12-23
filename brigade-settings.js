@@ -5,8 +5,8 @@
 
    BEFORE CHANGING ANYTHING
    - Keep the quotes and commas. For an apostrophe inside quotes, type \' as in driver\'s.
-   - Until the rewrite is finished, hub.html, checks.html and hydrants.html still use lists of
-     their own, so a change here shows only on the New Member page. A test checks they all match.
+   - Until the rewrite is finished, checks.html and hydrants.html still use lists of their own,
+     so a change here shows only in the hub and on the New Member page. A test checks they match.
    - Never change an "id". Saved records point to it. Changing the wording beside an id is fine.
    - Activities, roles, skills and event types have no id: records keep the words themselves, so
      renaming one does not rename it in older records.
@@ -42,6 +42,20 @@ window.TH_BRIGADE = {
     { id: 'o365', name: 'Office 365' },
     { id: 'social', name: 'Social Media' },
     { id: 'secretary', name: 'Secretary' }
+  ],
+
+  // Email addresses in Settings, in this order. address is used until an executive saves another.
+  // (Also in Code.gs)
+  EMAILS: [
+    { id: 'training', name: 'Training team', address: 'training@example.com' },
+    { id: 'social', name: 'Social Media', address: 'social@example.com' },
+    { id: 'o365', name: 'Office 365 admin', address: 'o365@example.com' },
+    { id: 'personnel', name: 'Personnel', address: 'personnel@thrfb.org.au' },
+    { id: 'dc', name: 'Deputy Captains (FYI copies)', address: 'deputies@example.com' },
+    { id: 'secretary', name: 'Secretary (leaving only)', address: 'secretary@example.com' },
+    { id: 'captain', name: 'Captain', address: 'captain@thrfb.org.au' },
+    { id: 'fcc', name: 'Fire Control Centre (crew emails)', address: 'fcc@example.com' },
+    { id: 'cso', name: 'Community Safety Officer (hydrant faults)', address: 'cso@example.com' }
   ],
 
   // ── Attendance and voting ─────────────────────────────────────────────────
