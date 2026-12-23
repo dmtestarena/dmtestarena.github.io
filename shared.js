@@ -140,6 +140,13 @@
 
   const CAN_FOCUS = 'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]';
 
+  let openDialogs = []; // the last one is on top, such as a photo opened from a pop-up
+  document.addEventListener('keydown', e => {
+    const top = openDialogs[openDialogs.length - 1];
+    if (top && e.key === 'Escape') top.close();
+    if (top && e.key === 'Tab') top.keepTabInside(e);
+  });
+
   /**
    * Opens and closes a pop-up by adding the class "on". While it is open, Tab stays inside it and
    * Escape closes it. Closing it puts the keyboard back on whatever opened it.
@@ -151,11 +158,13 @@
     function open(from, focusOn) {
       openedFrom = from || document.activeElement;
       box.classList.add('on');
+      openDialogs = openDialogs.filter(d => d !== me).concat(me);
       if (focusOn) focusOn.focus();
     }
     function close() {
       if (!isOpen()) return;
       box.classList.remove('on');
+      openDialogs = openDialogs.filter(d => d !== me);
       if (openedFrom && openedFrom.isConnected) openedFrom.focus();
     }
     function keepTabInside(e) {
@@ -165,11 +174,7 @@
       if (e.shiftKey && (here === first || !box.contains(here))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && (here === last || !box.contains(here))) { e.preventDefault(); first.focus(); }
     }
-    document.addEventListener('keydown', e => {
-      if (!isOpen()) return;
-      if (e.key === 'Escape') close();
-      if (e.key === 'Tab') keepTabInside(e);
-    });
+    const me = { close, keepTabInside };
     return { open, close, isOpen };
   }
 
