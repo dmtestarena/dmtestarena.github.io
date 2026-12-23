@@ -112,6 +112,9 @@ a.wab{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;bo
 .phrow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
 .phb{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;font:600 13px Inter,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0;margin:0;cursor:pointer;background:var(--in)}
 img.th{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block;margin:4px 0}
+.savebar{position:sticky;bottom:8px;z-index:4;box-shadow:0 2px 14px #0004}
+.savebar .btns{margin-top:0}
+.edit button:disabled{opacity:.35;cursor:default}
 .zoom{display:none}
 .zoom.on{position:fixed;inset:0;background:#000d;z-index:20;display:grid;place-items:center;padding:16px;cursor:zoom-out}
 .zoom img{max-width:100%;max-height:100%;border-radius:8px}
@@ -147,7 +150,14 @@ const DAYS_LOADED = 62;   // older checks are fetched only if they are needed
 // How old a check can be before its light changes, in days
 const WEEKLY_AMBER = 7, WEEKLY_RED = 14, BA_CHECK_RED = 14, BA_WORN_DUE = 180, QUARTERLY_AMBER = 80, QUARTERLY_RED = 92;
 
-const TRUCKS = BRIGADE.APPLIANCES.map(a => ({ id: a.checkId, name: a.name, short: a.short, sets: a.baSets, checklist: BRIGADE.CHECKLISTS[a.checkId] }));
+const TRUCKS = BRIGADE.APPLIANCES.map(a => ({ id: a.checkId, name: a.name, short: a.short, sets: a.baSets, get checklist() { return checklistOf(a.checkId); } }));
+/** A truck's checklist: the one in brigade-settings.js, with the sections as last changed on this page. */
+function checklistOf(truckId) {
+  const start = BRIGADE.CHECKLISTS[truckId], saved = db.checklists[truckId];
+  return saved && Array.isArray(saved.sections) && saved.sections.length ? { ...start, sections: saved.sections } : start;
+}
+/** Items taken off a truck's checklist: { id: [section, name] } */
+const removedFrom = truckId => (db.checklists[truckId] || {}).removed || {};
 const truckOf = id => TRUCKS.find(t => t.id === id) || { id, name: id, short: id, sets: 0, checklist: { title: id, readings: [], sections: [] } };
 /** Every item on a truck's checklist: { id, name, section, sectionNo } */
 const itemsOf = truckId => truckOf(truckId).checklist.sections.flatMap((s, sectionNo) => s.items.map(([id, name]) => ({ id, name, section: s.name, sectionNo })));
@@ -159,17 +169,18 @@ const itemsOf = truckId => truckOf(truckId).checklist.sections.flatMap((s, secti
    db.sets       BA sets
    db.quarterly  { truck: when it was last inspected }, db.bfo: { truck: BFO number }
    db.away       { truck: details }. No screen uses it now, but the Sheet's column is kept as it is.
-   db.faults     { 'check id|item id': { done, notes } } */
+   db.faults     { 'check id|item id': { done, notes } }
+   db.checklists { truck: { rev, sections, removed } } for each truck whose checklist has been changed */
 let db;
 let store = null;
 let olderChecks = 0; // how many the Sheet has that aren't loaded
 let names = ['Alex Morgan', 'Casey Nguyen', 'Jordan Lee', 'Priya Nair', 'Sam Ortiz']; // invented, for the demo
 
 const forEachTruck = value => Object.fromEntries(TRUCKS.map(t => [t.id, value]));
-const emptyData = () => ({ weekly: [], sets: [], quarterly: forEachTruck(null), bfo: forEachTruck(''), away: {}, faults: {} });
+const emptyData = () => ({ weekly: [], sets: [], quarterly: forEachTruck(null), bfo: forEachTruck(''), away: {}, faults: {}, checklists: {} });
 
-/** What is on screen: a tab, and on Weekly perhaps an open check, a report or the summary. */
-const ui = { tab: 'overview', check: null, report: null, summary: false };
+/** What is on screen: a tab, and on Weekly perhaps an open check, a report, the summary or a truck's checklist to edit. */
+const ui = { tab: 'overview', check: null, report: null, summary: false, edit: null };
 
 let me = '';
 try { me = localStorage.getItem(MY_NAME_KEY) || ''; } catch (e) {}
@@ -199,7 +210,7 @@ const faultRecord = id => (db.faults || {})[id] || { done: false, notes: [] };
 function problemsOf(check) {
   const listed = itemsOf(check.truck), known = new Set(listed.map(i => i.id));
   const removed = Object.keys(check.items).filter(id => !known.has(id)).map(id => {
-    const [section, name] = (check.labels || {})[id] || ['', 'Item ' + id];
+    const [section, name] = (check.labels || {})[id] || removedFrom(check.truck)[id] || ['', 'Item ' + id];
     return { id, name, section };
   });
   return listed.concat(removed).filter(i => isProblem(check.items[i.id]))
@@ -277,6 +288,7 @@ const SCREENS = {
     <p class="xs mute" style="text-align:center">Works on the station screen too. It refreshes each time you open a tab.</p>`,
 
   weekly() {
+    if (ui.edit) return editorScreen();
     if (openCheck()) return checkForm(openCheck());
     if (ui.report && checkById(ui.report)) return reportScreen(checkById(ui.report));
     return ui.summary ? summaryScreen() : weeklyList();
@@ -377,7 +389,9 @@ function weeklyList() {
     <div class="qk">${LINKS.map(l => `<button data-a="link" data-x="${l}">${l} ↗</button>`)}</div>
     ${inProgress.length > 0 && '<p class="cap">In progress, tap to resume</p>'}${inProgress.map(inProgressRow)}
     <p class="cap" style="margin-top:16px">Recently completed</p>
-    ${finished.length ? finished.slice(0, RECENT_CHECKS).map(finishedRow) : '<p class="mute">No checks yet.</p>'}`;
+    ${finished.length ? finished.slice(0, RECENT_CHECKS).map(finishedRow) : '<p class="mute">No checks yet.</p>'}
+    <p class="cap" style="margin-top:16px">Checklists</p>
+    <div class="card"><p class="sm mute" style="margin:0 0 8px">Equipment officers and executives can add, move, reword or remove items.</p><button data-a="editlists">✎ Edit the checklists</button></div>`;
 }
 function inProgressRow(check) {
   const working = [...new Set(Object.values(check.claims || {}))], items = itemsOf(check.truck), truck = truckOf(check.truck);
@@ -410,6 +424,7 @@ function checkForm(check) {
     <div class="btns"><button data-a="later">Save and finish later</button><button class="p" data-a="finish">Complete check</button></div></div>`;
 }
 function sectionPart(check, previous, section, no) {
+  if (!section.items.length) return ''; // every item was moved out or removed
   const results = section.items.map(([id]) => check.items[id]), total = results.length, count = results.filter(Boolean).length;
   const faulty = results.filter(r => r === 'bad').length, complete = count === total;
   const flagged = section.items.filter(([id]) => previous && isProblem(previous.items[id])).length, who = (check.claims || {})[no];
@@ -461,9 +476,13 @@ function reportScreen(check) {
 }
 function reportSection(check, section) {
   const WORDS = { bad: 'Faulty', miss: 'Missing', ok: 'OK' };
+  // Items since taken off the checklist still show if this check marked them.
+  const removed = Object.entries(removedFrom(check.truck)).filter(([id, [from]]) => from === section.name && check.items[id]).map(([id, [, name]]) => [id, name]);
+  const items = section.items.concat(removed);
+  if (!items.length) return '';
   return html`
     <p class="cap" style="margin-top:10px">${esc(section.name)}</p>
-    ${section.items.map(([id, name]) => {
+    ${items.map(([id, name]) => {
       const result = check.items[id], colour = isProblem(result) ? 'tr' : result === 'ok' ? 'tg' : '';
       return `<div class="li" style="padding:6px 0"><span class="sp">${esc(name)}</span><em class="${colour}">${WORDS[result] || 'Not marked'}</em></div>`;
     })}`;
@@ -501,6 +520,90 @@ function summaryScreen() {
     <div class="card"><pre class="wa" id="sumtxt">${esc(text)}</pre><div class="btns"><button class="p" data-a="copysum">Copy</button><a class="wab" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Open in WhatsApp ↗</a></div></div>`;
 }
 
+// Changing a checklist. Nothing is saved until "Save changes", and then the whole list goes at once.
+
+let draft = null;     // { truck, rev, sections, was: the sections as text before any change, item: the item being edited, rid, saving }
+let officerCode = ''; // forgotten on leaving the editor, so a shared iPad isn't left unlocked
+
+const draftChanged = () => !!draft && JSON.stringify(draft.sections) !== draft.was;
+function startDraft(truckId) {
+  const was = JSON.stringify(truckOf(truckId).checklist.sections);
+  draft = { truck: truckId, rev: (db.checklists[truckId] || {}).rev || 0, sections: JSON.parse(was), was, item: '', rid: '', saving: false };
+}
+/** True, with a message, if leaving now would lose changes. */
+function unsavedChanges() {
+  const unsaved = draftChanged() || (!!draft && !!draft.item && Hub.isEdited(byId('ei-name')));
+  if (unsaved) toast(draftChanged() ? 'Save or undo your changes first' : 'Tap OK or Cancel on the item you are editing first');
+  return unsaved;
+}
+/** Asks for the equipment officer code if this device needs one. Returns false if they cancel. */
+async function hasOfficerCode() {
+  if (!LIVE || officerCode || store.role() === 'exec') return true;
+  try {
+    officerCode = await TH.askCode({ officer: true, cancel: true, title: 'Equipment officer code', text: 'Type the equipment officer code to change the truck checklists. This device won\'t remember it.' });
+  } catch (e) { return false; }
+  return true;
+}
+/** Finds an item in the draft: { section, no, at }, its section, that section's number and its place there. */
+function findInDraft(id) {
+  const no = draft.sections.findIndex(s => s.items.some(i => i[0] === id)), section = draft.sections[no];
+  return { section, no, at: section.items.findIndex(i => i[0] === id) };
+}
+function draftEdited() { draft.rid = ''; render(); }
+
+function editorScreen() {
+  const truck = truckOf(draft.truck), changedNow = draftChanged();
+  return html`
+    ${heading('Edit checklists')}
+    <div class="edit"${draft.saving && ' inert'}><div class="card"><div class="label" style="margin-top:0">Truck</div><div class="btns" style="margin-top:0">${TRUCKS.map(t => `<button data-a="edittruck" data-x="${t.id}" class="${t === truck ? 'p' : ''}" aria-pressed="${t === truck}">${t.short}</button>`)}</div>
+    <p class="sm mute" style="margin:10px 0 0">Saved changes reach everyone, including checks already in progress. Finished checks keep their results.</p></div>
+    ${draft.sections.map(editSection)}
+    ${!draft.item && html`<div class="card savebar"><div class="btns">${changedNow
+      ? `<button class="p" data-a="savelist"${draft.saving ? ' disabled' : ''}>${draft.saving ? 'Saving…' : 'Save changes'}</button><button data-a="undolist"${draft.saving ? ' disabled' : ''}>Undo changes</button>`
+      : '<button data-a="editdone">Done</button>'}</div></div>`}</div>`;
+}
+function editSection(section, no) {
+  return html`
+    <details class="sx" data-key="edit-${draft.truck}-${no}" data-es="${no}"><summary><span class="sp">${esc(section.name)}</span><em>${section.items.length} item${section.items.length !== 1 && 's'}</em></summary>
+    <div class="sxb">${section.items.map((item, at) => item[0] === draft.item ? editItem(item, no) : editRow(item, at, section))}
+    <div class="cadd" style="margin:10px 0 0"><input data-new="${no}" maxlength="200" placeholder="Add an item" aria-label="New item in ${esc(section.name)}"><button data-a="additem" data-x="${no}">Add</button></div></div></details>`;
+}
+function editRow([id, name], at, section) {
+  return html`
+    <div class="chk" data-key="${id}" role="group" aria-label="${esc(name)}"><span>${esc(name)}</span>
+    <button data-a="itemup" data-x="${id}" aria-label="Move up"${at === 0 && ' disabled'}>↑</button><button data-a="itemdown" data-x="${id}" aria-label="Move down"${at === section.items.length - 1 && ' disabled'}>↓</button><button data-a="edititem" data-x="${id}">Edit</button></div>`;
+}
+function editItem([id, name], no) {
+  return html`
+    <div class="set" data-key="form-${id}"><label for="ei-name" style="margin-top:0">Wording</label><input id="ei-name" maxlength="200" value="${esc(name)}">
+    <p class="xs mute" style="margin:6px 0 0">Reword it only if it is still the same thing. Otherwise remove it and add a new item.</p>
+    <label for="ei-section">Section</label><select id="ei-section">${draft.sections.map((s, i) => `<option value="${i}"${i === no ? ' selected' : ''}>${esc(s.name)}</option>`)}</select>
+    <div class="btns"><button class="p" data-a="itemok">OK</button><button data-a="itemcancel">Cancel</button><button data-a="removeitem" data-x="${id}" style="color:var(--red)">Remove item</button></div></div>`;
+}
+function moveInDraft(id, by) {
+  const { section, at } = findInDraft(id);
+  if (!section.items[at + by]) return;
+  section.items.splice(at + by, 0, section.items.splice(at, 1)[0]);
+  draftEdited();
+}
+/** Sends the whole checklist. If the reply is lost, pressing Save again can't save it twice. */
+async function saveDraft() {
+  const truckId = draft.truck, kept = new Set(draft.sections.flatMap(s => s.items.map(i => i[0])));
+  const removed = Object.fromEntries(Object.entries(removedFrom(truckId)).concat(itemsOf(truckId).map(i => [i.id, [i.section, i.name]])).filter(([id]) => !kept.has(id)));
+  const row = { id: truckId, rev: draft.rev + 1, sections: draft.sections, removed };
+  if (LIVE) {
+    draft.rid = draft.rid || crypto.randomUUID();
+    const reply = await TH.call('sync', { rid: draft.rid, changes: { Checklists: [{ id: truckId, full: row }] } }, officerCode ? { code: officerCode, kiosk: '' } : {});
+    if (reply.rejected.length) {
+      draft.rid = '';
+      store.reload().catch(() => {}); // so that "Undo changes" shows what someone else saved
+      throw Object.assign(new Error((reply.problems[0] || {}).why || 'the hub refused the change'), { answered: true });
+    }
+  }
+  db.checklists[truckId] = row;
+  if (LIVE) store.reload().catch(() => {}); else save();
+}
+
 // ── Drawing ─────────────────────────────────────────────────────────────────
 
 let drawn = ''; // the screen that is showing now
@@ -518,7 +621,8 @@ function render() {
 }
 /** Goes to a screen. Leaves whatever check, report or summary was open. */
 function go(tab, open = {}) {
-  Object.assign(ui, { tab, check: null, report: null, summary: false }, open);
+  Object.assign(ui, { tab, check: null, report: null, summary: false, edit: null }, open);
+  if (!ui.edit) { draft = null; officerCode = ''; }
   history.replaceState(null, '', '#' + tab);
   render();
 }
@@ -533,7 +637,7 @@ function setResult(check, itemId, result) {
 }
 
 const ACTIONS = {
-  tab: x => goToTop(x),
+  tab: x => { if (!unsavedChanges()) goToTop(x); },
   link: x => toast(x + ': link to add'),
 
   start() {
@@ -544,7 +648,7 @@ const ACTIONS = {
     db.weekly.push(check);
     save();
     goToTop('weekly', { check: check.id });
-    openSection(0);
+    openSection(itemsOf(truck)[0].sectionNo);
   },
   resume: x => goToTop('weekly', { check: Number(x) }),
   del(x) {
@@ -601,6 +705,64 @@ const ACTIONS = {
       getSelection().selectAllChildren(byId('sumtxt'));
       toast('Selected. Copy it from the menu.');
     }
+  },
+
+  async editlists() {
+    if (await hasOfficerCode()) ACTIONS.edittruck(TRUCKS[0].id);
+  },
+  edittruck(x) {
+    if (unsavedChanges()) return;
+    startDraft(x);
+    goToTop('weekly', { edit: x });
+  },
+  editdone() { if (!unsavedChanges()) goToTop('weekly'); },
+  undolist() { startDraft(draft.truck); render(); toast('Changes undone'); },
+  itemup: x => moveInDraft(x, -1),
+  itemdown: x => moveInDraft(x, 1),
+  edititem(x) { draft.item = x; render(); byId('ei-name').focus(); },
+  itemcancel() { draft.item = ''; render(); },
+  itemok() {
+    const name = byId('ei-name').value.replace(/\s+/g, ' ').trim(), to = Number(byId('ei-section').value), { section, no, at } = findInDraft(draft.item);
+    if (!name) { toast('Type the wording first'); return; }
+    if (to === no) section.items[at][1] = name;
+    else {
+      section.items.splice(at, 1);
+      draft.sections[to].items.push([draft.item, name]);
+      toast('Moved to the end of ' + draft.sections[to].name);
+    }
+    draft.item = '';
+    draftEdited();
+  },
+  removeitem(x) {
+    const { section, at } = findInDraft(x);
+    if (draft.sections.flatMap(s => s.items).length === 1) { toast('A checklist needs at least one item'); return; }
+    section.items.splice(at, 1);
+    draft.item = '';
+    draftEdited();
+    toast('Removed when you save');
+  },
+  additem(x) {
+    const box = document.querySelector(`[data-new="${x}"]`), name = box.value.replace(/\s+/g, ' ').trim();
+    if (!name) { toast('Type the item first'); return; }
+    box.value = '';
+    draft.sections[x].items.push(['n' + Hub.newId().toString(36), name]); // an id no list has used before
+    draftEdited();
+  },
+  async savelist() {
+    if (draft.saving || !await hasOfficerCode() || !draft) return;
+    const mine = draft;
+    mine.saving = true;
+    render();
+    try {
+      await saveDraft();
+      startDraft(mine.truck);
+      toast('Checklist saved');
+    } catch (e) {
+      mine.saving = false;
+      if (e.auth) officerCode = '';
+      toast(e.auth ? 'Not saved: that code doesn\'t work any more. Tap Save to type the new one.' : e.answered ? 'Not saved: ' + e.message : 'Not saved. Check the connection and tap Save again.', 6000);
+    }
+    render();
   },
 
   fcomment(x) {
@@ -665,6 +827,8 @@ document.addEventListener('click', e => {
   if (button) ACTIONS[button.dataset.a](button.dataset.x);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset.new) { e.preventDefault(); ACTIONS.additem(e.target.dataset.new); }
+  if (e.key === 'Enter' && e.target.id === 'ei-name') { e.preventDefault(); ACTIONS.itemok(); }
   if (e.key === 'Enter' && e.target.dataset.fc) { e.preventDefault(); ACTIONS.fcomment(e.target.dataset.fc); }
   // Things that look like cards or pictures but work like buttons
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]:not(button),#zoom img')) { e.preventDefault(); e.target.click(); }
@@ -683,8 +847,10 @@ document.addEventListener('input', e => {
 });
 addEventListener('hashchange', () => {
   const tab = location.hash.slice(1);
-  if (SCREENS[tab] && tab !== ui.tab) go(tab);
+  if (!SCREENS[tab] || tab === ui.tab) return;
+  if (unsavedChanges()) history.replaceState(null, '', '#' + ui.tab); else go(tab);
 });
+addEventListener('beforeunload', e => { if (draftChanged()) { e.preventDefault(); e.returnValue = ''; } });
 
 // ── Live: the brigade's Google Sheet ────────────────────────────────────────
 
@@ -697,6 +863,7 @@ function fromSheet(data, info) {
   db.sets = (data.BASets || []).sort((a, b) => String(a.id).localeCompare(String(b.id)));
   (data.Trucks || []).forEach(t => { db.quarterly[t.id] = t.quarterly || null; db.bfo[t.id] = t.bfo || ''; db.away[t.id] = t.away || null; });
   (data.Faults || []).forEach(f => { db.faults[f.id] = { done: !!f.done, notes: f.notes || [] }; });
+  (data.Checklists || []).forEach(c => { db.checklists[c.id] = c; });
 }
 const toSheet = () => ({
   Checks: db.weekly,
@@ -716,7 +883,7 @@ async function startLive() {
   byId('main').innerHTML = '<p style="padding:20px">Loading the checks…</p>';
   if (!TH.code()) await TH.askCode({ text: 'Type the brigade access code. This device remembers it.' });
   store = TH.store({
-    tables: ['Members', 'Checks', 'BASets', 'Trucks', 'Faults'], read: toSheet, write: fromSheet,
+    tables: ['Members', 'Checks', 'BASets', 'Trucks', 'Faults', 'Checklists'], read: toSheet, write: fromSheet,
     writable: () => ['Checks', 'BASets', 'Trucks', 'Faults'], interval: 15000,
     recent: { Checks: Hub.addDays(ymd(), -DAYS_LOADED) },
     after() { if (!db.sets.length) db.sets = firstSets(); render(); },
@@ -745,7 +912,7 @@ function sampleData() {
 function readDemo() {
   try {
     const saved = JSON.parse(localStorage.getItem(DEMO_KEY));
-    if (saved && saved.weekly) db = saved;
+    if (saved && saved.weekly) db = { ...emptyData(), ...saved };
   } catch (e) {}
 }
 function startDemo() {

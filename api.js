@@ -65,6 +65,8 @@
   }
 
   // ── Access code prompt ────────────────────────────────────────────────────
+  // opt.officer: asks for the equipment officer (or executive) code and gives it back to the page.
+  // It is not kept on the device, so a shared iPad doesn't stay unlocked.
   function askCode(opt) {
     opt = opt || {};
     return new Promise(function (resolve, reject) {
@@ -88,10 +90,13 @@
         if (!code) { err.textContent = 'Type the code first.'; return; }
         go.disabled = true; err.textContent = 'Checking…';
         call('load', { tables: [] }, { code: code, kiosk: '' }).then(function (j) {
-          if (opt.exec && j.role !== 'exec') { err.textContent = 'That is the member code. This needs the executive code.'; go.disabled = false; return; }
-          ls.set('th.code', code);
+          var wrong = j.role === 'officer' && !opt.officer ? 'That is the equipment officer code. It only changes the truck checklists.'
+            : j.role === 'member' && opt.officer ? 'That is the member code. This needs the equipment officer code.'
+            : opt.exec && j.role !== 'exec' ? 'That is the member code. This needs the executive code.' : '';
+          if (wrong) { err.textContent = wrong; go.disabled = false; return; }
+          if (!opt.officer) ls.set('th.code', code);
           bg.remove();
-          resolve(j.role);
+          resolve(opt.officer ? code : j.role);
         }, function (x) {
           err.textContent = x.auth ? 'That code isn\'t right. Check it and try again.' : 'Couldn\'t reach the hub. Check the connection and try again.';
           go.disabled = false;

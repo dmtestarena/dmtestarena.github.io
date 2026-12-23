@@ -62,7 +62,8 @@ footer{text-align:center;font-size:12px;color:var(--mute);padding:0 14px 28px}
 {
 /* Where the weather comes from: Weather.gs fetches three public feeds every 10 minutes and this
    page asks the hub's backend for the result. Each feed can fail on its own:
-     station   Bureau of Meteorology readings at Terrey Hills
+     station   Bureau of Meteorology readings at Terrey Hills. The Bureau often refuses Google's
+               requests, and then the Now tab shows an Open-Meteo estimate, labelled as one
      forecast  hourly forecast (Open-Meteo)
      fire      NSW RFS fire danger ratings and total fire bans
    Rule: once the hub is connected, never show made-up weather. A missing reading says "Not
@@ -118,6 +119,16 @@ function readStation(w) {
   };
 }
 
+/** A calculated figure for right now, in the same shape as a station reading. */
+function readEstimate(e) {
+  const at = feedTime(e.t);
+  return {
+    estimate: true, recent: [], at, timeText: at ? timeText(at, { hour: 'numeric', minute: '2-digit' }) : '',
+    temp: reading(e.temp), feelsLike: reading(e.app), dewPoint: reading(e.dew), deltaT: null,
+    humidity: reading(e.rh), wind: reading(e.spd), gust: reading(e.gust), from: compass(reading(e.dir)), rain: reading(e.rain)
+  };
+}
+
 /** The hours on the chart: readings for the last 2 hours, then the forecast. i is hours from now. */
 function readHours(station, forecast, now) {
   const hours = [];
@@ -151,15 +162,19 @@ function fromBackend(w) {
   const now = new Date(), station = readStation(w);
   const forecastAt = moment(w.forecastAt || w.fetchedAt), fireAt = moment(w.fdrAt || w.fetchedAt);
   const isOld = at => !at || now - at > HOUR;
+  // A real reading is better than an estimate, until it is more than 3 hours old.
+  const useEstimate = w.estimate && (!station || now - station.at > 3 * HOUR);
+  const shown = useEstimate ? readEstimate(w.estimate) : station;
   return {
-    station,
+    station: shown,
     hours: readHours(station, w.forecast, now),
     forecastAt: w.forecast ? forecastAt : null,
     days: readFireDays(w.fdr, fireAt, now),
     fireAt: w.fdr ? fireAt : null,
     fireIndex: null, droughtFactor: null, kbdi: null, // no free feed for these yet
     updated: moment(w.fetchedAt),
-    someMissing: !!(w.obsError || w.forecastError || w.fdrError) || !w.obs || !w.forecast || !w.fdr || isOld(station.at) || isOld(forecastAt) || isOld(fireAt)
+    estimated: !!useEstimate,
+    someMissing: !!(w.forecastError || w.fdrError) || !shown || !w.forecast || !w.fdr || isOld(shown.at) || isOld(forecastAt) || isOld(fireAt)
   };
 }
 
@@ -293,6 +308,8 @@ function chart(hours, series, max, withArrows) {
   });
   return svg + '</svg>';
 }
+/** The top of the wind chart: 20 km/h, or the next 20 up when the wind is stronger (40, 60...). */
+const windScale = hours => Math.max(20, Math.ceil(Math.max(...hours.map(h => h.wind || 0)) / 20) * 20);
 const hasForecast = (hours, keys) => hours.some(h => h.i > 0 && keys.some(k => h[k] !== null));
 
 const TABS = [['now', 'Now'], ['outlook', 'Next 10 hrs'], ['fire', 'Fire danger']];
@@ -300,21 +317,22 @@ const VIEWS = {
   now(w) {
     const none = { temp: null, feelsLike: null, dewPoint: null, deltaT: null, humidity: null, wind: null, gust: null, from: '', rain: null, timeText: '' };
     const s = w.station || none;
-    return '<h2>' + STATION.name + '</h2><p class="src">Bureau of Meteorology automatic weather station, WMO ' + STATION.wmo + ageNote('Last reading', w.station && s.at) + '</p>' +
+    return '<h2>' + STATION.name + '</h2><p class="src">' + (s.estimate ? 'Estimate from Open-Meteo, not a station reading. The Bureau\'s station is not available.' + ageNote('Estimated', s.at)
+        : 'Bureau of Meteorology automatic weather station, WMO ' + STATION.wmo + ageNote('Last reading', w.station && s.at)) + '</p>' +
       '<div class="grid">' +
       tile('Temperature', s.temp, '°C', 'Feels like ' + (s.feelsLike === null ? '–' : s.feelsLike + '°C')) +
       tile('Humidity', s.humidity, '%', 'Relative humidity') +
       tile('Wind', s.wind, 'km/h', windDetail(s)) +
-      tile('Rain', s.rain, 'mm', 'Since 9am') +
+      tile('Rain', s.rain, 'mm', s.estimate ? 'Estimate since 9am' : 'Since 9am') +
       fireIndexTile(w.fireIndex) + droughtTile(w.droughtFactor) + '</div>' +
       kbdiCard(w.kbdi) +
-      '<div class="card"><p class="cap">At the station</p>' + row('Feels like', degrees(s.feelsLike)) + row('Dew point', degrees(s.dewPoint)) + row('Delta-T', degrees(s.deltaT)) + row('Observed', esc(s.timeText) || 'Not available') + '</div>';
+      '<div class="card"><p class="cap">' + (s.estimate ? 'Estimate, not a station reading' : 'At the station') + '</p>' + row('Feels like', degrees(s.feelsLike)) + row('Dew point', degrees(s.dewPoint)) + row('Delta-T', degrees(s.deltaT)) + row(s.estimate ? 'Estimated for' : 'Observed', esc(s.timeText) || 'Not available') + '</div>';
   },
 
   outlook(w) {
     const s = w.station;
     const seenAt = s && s.timeText ? ' at ' + esc(s.timeText) : '';
-    const last = (...values) => values.every(v => v === null) ? '' : 'Last reading' + seenAt + ': ' + values.filter(v => v !== null).join(', ') + '.';
+    const last = (...values) => values.every(v => v === null) ? '' : (s.estimate ? 'Estimate' : 'Last reading') + seenAt + ': ' + values.filter(v => v !== null).join(', ') + '.';
     const warmth = [{ key: 'temp', name: 'Temperature', colour: 'var(--t)' }, { key: 'humidity', name: 'Humidity', colour: 'var(--h)' }];
     const wind = [{ key: 'wind', name: 'Wind speed', colour: 'var(--w)' }];
     const withUnit = (value, unit) => value === null ? null : value + unit;
@@ -323,7 +341,7 @@ const VIEWS = {
       (hasForecast(w.hours, ['temp', 'humidity']) ? chart(w.hours, warmth, 100) + '<div class="lg"><span><i style="background:var(--t)"></i>Temperature °C</span><span><i style="background:var(--h)"></i>Humidity %</span></div>'
         : notAvailable(s && last(withUnit(s.temp, '°C'), withUnit(s.humidity, '% humidity')))) + '</div>' +
       '<div class="card"><p class="cap">Wind speed and direction</p>' +
-      (hasForecast(w.hours, ['wind']) ? chart(w.hours, wind, 20, true) + '<div class="lg"><span><i style="background:var(--w)"></i>Wind km/h</span><span>Arrows point where the wind is heading</span></div>'
+      (hasForecast(w.hours, ['wind']) ? chart(w.hours, wind, windScale(w.hours), true) + '<div class="lg"><span><i style="background:var(--w)"></i>Wind km/h</span><span>Arrows point where the wind is heading</span></div>'
         : notAvailable(s && last(withUnit(s.wind, ' km/h' + (s.from ? ' from the ' + esc(s.from) : ''))))) + '</div>';
   },
 
@@ -344,7 +362,7 @@ const VIEWS = {
 };
 
 function statusLine(w) {
-  const label = w.sample ? 'Sample data, live feed not connected' : w.offline ? 'Couldn\'t reach the hub server' : w.someMissing ? 'Live, some feeds missing' : 'Live';
+  const label = w.sample ? 'Sample data, live feed not connected' : w.offline ? 'Couldn\'t reach the hub server' : w.someMissing ? 'Live, some feeds missing' : w.estimated ? 'Live, estimated readings' : 'Live';
   const time = w.updated && timeText(w.updated, { hour: 'numeric', minute: '2-digit' });
   const day = w.updated && ymd(w.updated) !== ymd() ? dateText(w.updated, { day: 'numeric', month: 'short' }) + ', ' : '';
   return '<span class="live' + (w.sample || w.offline ? ' sample' : '') + '"><i></i>' + label + '</span><span>' + (time ? 'Updated ' + day + time + ' · ' : '') + 'refreshes every ' + REFRESH_MINUTES + ' min</span>';

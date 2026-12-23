@@ -39,6 +39,7 @@ button.p{background:var(--red);border-color:var(--red);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sp{flex:1}
+[hidden]{display:none!important}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
 .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .chip{display:flex;align-items:center;gap:10px;background:var(--in);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:48px;font:500 15px Inter,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0;margin:0;cursor:pointer}
@@ -158,6 +159,7 @@ const midday = day => new Date(day + 'T02:00:00Z'); // the middle of that day in
 const dayText = (day, options) => dateText(midday(day), { weekday: 'short', day: 'numeric', month: 'short', ...options });
 const fullDay = day => dayText(day, { year: 'numeric' });
 const monthName = month => dateText(midday(month + '-01'), { month: 'long', year: 'numeric' });
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 function moveMonth(month, n) {
   const [y, m] = month.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
@@ -192,6 +194,40 @@ function peopleWarning(event) {
   if (!available && !seated) return '';
   return [available && people(available) + ' marked available', seated && people(seated) + ' with a seat'].filter(Boolean).join(' and ') + ' will be lost.';
 }
+
+// ── Repeating events ────────────────────────────────────────────────────────
+// Every date is an event of its own, with the same series. So one can be changed without the others.
+
+const NTH = ['first', 'second', 'third', 'fourth'], MAX_REPEAT_DAYS = 731;
+const weekday = day => midday(day).getUTCDay();
+const weekdayName = day => dateText(midday(day), { weekday: 'long' });
+/** The nth (1 to 4) of a weekday in a month, or the last one. */
+function nthWeekday(month, wanted, n) {
+  const first = addDays(month + '-01', (wanted - weekday(month + '-01') + 7) % 7);
+  if (n !== 'last') return addDays(first, 7 * (n - 1));
+  return addDays(first, 28).slice(0, 7) === month ? addDays(first, 28) : addDays(first, 21);
+}
+/** The ways an event on this day can repeat: [value, words] */
+function repeatChoices(day) {
+  const list = [['', 'Doesn\'t repeat'], ['weeks', 'Every so many weeks']];
+  if (!isDate(day)) return list;
+  const n = Math.ceil(Number(day.slice(8)) / 7);
+  if (n <= 4) list.push(['nth', `Every month, on the ${NTH[n - 1]} ${weekdayName(day)}`]);
+  if (addDays(day, 7).slice(0, 7) !== day.slice(0, 7)) list.push(['last', `Every month, on the last ${weekdayName(day)}`]);
+  return list;
+}
+function repeatDates(first, how, weeks, until) {
+  const n = how === 'last' ? 'last' : Math.ceil(Number(first.slice(8)) / 7), dates = [];
+  for (let i = 0; i < 200; i++) {
+    const day = how === 'weeks' ? addDays(first, 7 * weeks * i) : nthWeekday(moveMonth(first.slice(0, 7), i), weekday(first), n);
+    if (day > until) break;
+    dates.push(day);
+  }
+  return dates;
+}
+/** The dates after this one that are still going ahead. */
+const laterOnes = e => e.series ? db.events.filter(x => x.series === e.series && x.date > e.date && !x.cancelled) : [];
+const isCommitted = e => (crewOf(e) || {}).status === 'committed';
 
 // ── Screens ─────────────────────────────────────────────────────────────────
 
@@ -283,7 +319,7 @@ function showEvent(id) {
   if (!e) { sheet.close(); toast('That event isn\'t there any more'); return; }
   showSheet(e.name, html`
     <p style="margin:0 0 10px" class="row">${categoryPill(categoryOf(e))}${e.cancelled && CANCELLED}</p>
-    <div class="card"><p style="margin:0"><b>${whenText(e)}</b>${e.location && '<br>' + esc(e.location)}</p>${e.notes && `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(e.notes)}</p>`}</div>
+    <div class="card"><p style="margin:0"><b>${whenText(e)}</b>${e.location && '<br>' + esc(e.location)}</p>${e.notes && `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(e.notes)}</p>`}${e.series && `<p class="note" style="margin:8px 0 0">Repeating event, ${laterOnes(e).length || 'no'} later date${laterOnes(e).length === 1 ? '' : 's'}.</p>`}</div>
     ${e.crewType && crewCard(e)}
     ${isExec() && eventButtons(e)}`, 'event', e.id);
 }
@@ -296,36 +332,67 @@ function crewCard(e) {
 function eventButtons(e) {
   const committed = (crewOf(e) || {}).status === 'committed';
   return html`${committed && !e.cancelled && '<p class="note">The crew is committed, so the details are locked. The event can still be cancelled.</p>'}
-    <div class="row">${!e.cancelled && !committed && `<button class="p" data-a="edit" data-x="${e.id}">Edit</button>`}${!e.cancelled && `<button data-a="askCancel" data-x="${e.id}">Cancel event</button>`}
+    <div class="row">${!e.cancelled && !committed && `<button class="p" data-a="edit" data-x="${e.id}">Edit</button>`}<button data-a="duplicate" data-x="${e.id}">Duplicate</button>${!e.cancelled && `<button data-a="askCancel" data-x="${e.id}">Cancel event</button>`}
     ${!isSent(e) && `<button data-a="askDelete" data-x="${e.id}">Delete</button>`}</div>
     ${isSent(e) && '<p class="note">The crew has gone to the FCC, so this event can be cancelled but not deleted.</p>'}`;
 }
 
-function ask(title, text, button, action, e, back = 'Back') {
-  showSheet(title, html`<p style="margin-top:0">${text}</p><div class="row"><button data-a="show" data-x="${e.id}">${back}</button><span class="sp"></span><button class="p" data-a="${action}" data-x="${e.id}">${button}</button></div>`, action, e.id);
+/** more: for a repeating event, { action, count } of the button that does the later dates as well. */
+function ask(title, text, button, action, e, back = 'Back', more = null) {
+  showSheet(title, html`<p style="margin-top:0">${text}</p><div class="row"><button data-a="show" data-x="${e.id}">${back}</button><span class="sp"></span><button class="p" data-a="${action}" data-x="${e.id}">${more ? 'Only this one' : button}</button>${more && `<button class="p" data-a="${more.action}" data-x="${e.id}">This and ${more.count} later</button>`}</div>`, action, e.id);
 }
 
 // Adding and editing an event
 
-function showForm(id, day) {
-  const e = id ? eventById(id) : { name: '', cat: '', date: day || (ui.month === today().slice(0, 7) ? today() : ui.month + '-01'), end: '', start: '', finish: '', location: '', notes: '', crewType: '', vehicles: [] };
+/** from: the event being duplicated. Its copy needs a new date. */
+function showForm(id, day, from) {
+  const e = id ? eventById(id) : from ? { ...from, date: '', end: '' } : { name: '', cat: '', date: day || (ui.month === today().slice(0, 7) ? today() : ui.month + '-01'), end: '', start: '', finish: '', location: '', notes: '', crewType: '', vehicles: [] };
+  const later = id ? laterOnes(e).filter(x => !isCommitted(x)) : [];
   const mine = categoryOf(e), choices = inUse().concat(id && !inUse().includes(mine) ? mine : []);
   const tick = (inputId, on, text) => `<label class="chip"><input type="checkbox" id="${inputId}"${on ? ' checked' : ''}> ${text}</label>`;
-  showSheet(id ? 'Edit event' : 'Add an event', html`
+  const scope = (value, on, text) => `<label class="chip"><input type="radio" name="e-scope" value="${value}"${on ? ' checked' : ''}> ${text}</label>`;
+  showSheet(id ? 'Edit event' : from ? 'Duplicate event' : 'Add an event', html`
+    ${from && '<div class="info">This is a copy. Choose its date, and change anything else you need.</div>'}
     ${id && (crewOf(e) || {}).status === 'submitted' && '<div class="info">The crew has gone to the FCC. Changing the name, start date, location, notes or crew puts it back to draft, and it will need approval again.</div>'}
-    <form id="f-event"><label for="e-name">Event name</label><input id="e-name" required maxlength="500" value="${esc(e.name)}">
-    <label for="e-cat">Category</label><select id="e-cat" required><option value="">Choose a category</option>${choices.map(c => `<option value="${esc(c.id)}"${id && c === mine ? ' selected' : ''}>${esc(c.name)}</option>`)}</select>
+    <form id="f-event"${from && from.end && ` data-days="${daysBetween(from.date, from.end)}"`}><label for="e-name">Event name</label><input id="e-name" required maxlength="500" value="${esc(e.name)}">
+    <label for="e-cat">Category</label><select id="e-cat" required><option value="">Choose a category</option>${choices.map(c => `<option value="${esc(c.id)}"${(id || from) && c === mine ? ' selected' : ''}>${esc(c.name)}</option>`)}</select>
     <div class="two"><div><label for="e-date">Start date</label><input id="e-date" type="date" required value="${esc(e.date)}"></div><div><label for="e-end">End date (if over several days)</label><input id="e-end" type="date" value="${esc(e.end)}"></div></div>
     <div style="margin-top:12px">${tick('e-allday', !e.start, 'All day')}</div>
     <div class="two" id="e-times"${!e.start && ' hidden'}><div><label for="e-start">Start time</label><input id="e-start" type="time" value="${esc(e.start)}"></div><div><label for="e-finish">End time</label><input id="e-finish" type="time" value="${esc(e.finish)}"></div></div>
+    ${!id && html`<label for="e-repeat">Repeats</label><select id="e-repeat">${repeatOptions(e.date, '')}</select>
+    <div id="e-repeatbox" hidden><div class="two"><div id="e-weeksbox"><label for="e-weeks">How many weeks apart</label><input id="e-weeks" type="number" inputmode="numeric" min="1" max="52" value="4"></div><div><label for="e-until">Repeat until</label><input id="e-until" type="date"></div></div><p class="note" id="e-dates" role="status" style="margin:6px 0 0"></p></div>`}
     <label for="e-loc">Location</label><input id="e-loc" maxlength="500" value="${esc(e.location)}">
     <label for="e-notes">Notes</label><textarea id="e-notes" rows="3" maxlength="5000" aria-describedby="e-seen">${esc(e.notes)}</textarea><p class="note" id="e-seen" style="margin:4px 0 0">All members can see these notes.</p>
     <div style="margin-top:12px">${tick('e-crew', !!e.crewType, 'Needs a crew')}</div>
     <div id="e-crewbox"${!e.crewType && ' hidden'}><p class="note" style="margin:6px 0 0">It appears in Crews, and members can say they are available.</p>
     <label for="e-type">Crew type</label><select id="e-type">${BRIGADE.EVENT_TYPES.map(t => `<option${t === e.crewType ? ' selected' : ''}>${esc(t)}</option>`)}</select>
     <span class="lab" id="e-trucks">Appliances</span><div class="chips" role="group" aria-labelledby="e-trucks">${BRIGADE.APPLIANCES.map(a => tick('e-v-' + a.id, e.vehicles.includes(a.id), esc(a.name)))}</div></div>
+    ${later.length > 0 && html`<span class="lab" id="e-scopes">Change</span><div class="chips" role="radiogroup" aria-labelledby="e-scopes">${scope('one', true, 'Only this one')}${scope('later', false, `This and ${later.length} later`)}</div>
+    <p class="note" style="margin:6px 0 0">Only what you change here is copied to the later ones. A new date moves them by the same number of days.${later.some(isSent) && ' Crews already sent to the FCC go back to draft.'}${laterOnes(e).some(isCommitted) && ' Dates with a committed crew stay as they are.'}</p>`}
     <p class="bad" id="e-warn" role="alert"></p>
     <div class="row" style="margin-top:12px"><button type="button" data-a="${id ? 'show' : 'close'}" data-x="${id || ''}">Cancel</button><span class="sp"></span><button class="p" type="submit" id="e-save">Save</button></div></form>`, 'form', id || 0);
+}
+
+const repeatOptions = (day, chosen) => repeatChoices(day).map(([value, words]) => `<option value="${value}"${value === chosen ? ' selected' : ''}>${words}</option>`).join('');
+/** Every date the form asks for, or the reason it can't be worked out: { dates, problem } */
+function formDates() {
+  const first = byId('e-date').value, how = byId('e-repeat') ? byId('e-repeat').value : '';
+  if (!how || !isDate(first)) return { dates: [first] };
+  const weeks = Number(byId('e-weeks').value), until = byId('e-until').value;
+  if (how === 'weeks' && !(Number.isInteger(weeks) && weeks >= 1 && weeks <= 52)) return { problem: 'The weeks apart should be a whole number from 1 to 52' };
+  if (!isDate(until)) return { problem: 'Choose the date to repeat until' };
+  if (daysBetween(first, until) > MAX_REPEAT_DAYS) return { problem: 'Repeat for up to two years at a time' };
+  const dates = repeatDates(first, how, weeks, until);
+  return dates.length > 1 ? { dates } : { problem: 'Repeat until a later date, so there is more than one event' };
+}
+function showRepeat() {
+  const how = byId('e-repeat'), day = byId('e-date').value;
+  how.innerHTML = repeatOptions(day, how.value);
+  byId('e-repeatbox').hidden = !how.value;
+  byId('e-weeksbox').hidden = how.value !== 'weeks';
+  if (how.value && isDate(day) && !byId('e-until').value) byId('e-until').value = addDays(day, 364);
+  const { dates, problem } = formDates();
+  byId('e-dates').textContent = !how.value ? '' : problem ? problem + '.' : !isDate(day) ? 'Choose the start date first.' : `${dates.length} events: ${dates.slice(0, 3).map(d => dayText(d)).join(', ')}${dates.length > 3 ? ' … ' : ''}${dates.length > 3 ? fullDay(dates[dates.length - 1]) : ''}. Each can be changed on its own later.`;
 }
 
 /** What is typed in the form now. */
@@ -342,7 +409,7 @@ function formProblem(e) {
   if (e.end && e.end < e.date) return 'The end date is before the start date';
   if (!byId('e-allday').checked && !e.start) return 'Add a start time, or tick All day';
   if (!e.end && e.finish && e.finish <= e.start) return 'The end time is before the start time. If it runs past midnight, add an end date';
-  return e.crewType && !e.vehicles.length ? 'Choose the appliances the crew needs' : '';
+  return e.crewType && !e.vehicles.length ? 'Choose the appliances the crew needs' : formDates().problem || '';
 }
 const FORM_FIELDS = {
   name: ['e-name'], cat: ['e-cat'], date: ['e-date'], end: ['e-end', 'e-date'], start: ['e-start', 'e-allday'], finish: ['e-finish', 'e-allday'], location: ['e-loc'], notes: ['e-notes'],
@@ -355,15 +422,28 @@ function saveEvent() {
   if (open.id && !e) { sheet.close(); toast('That event isn\'t there any more'); return; }
   if (e) {
     // Ask before losing people who said yes or have a seat
-    const seats = (crewOf(e) || {}).assign || {}, dropped = typed.crewType && Object.keys(seats).some(v => !typed.vehicles.includes(v) && Object.values(seats[v] || {}).some(Boolean));
-    const warning = e.crewType && !typed.crewType ? peopleWarning(e) : dropped ? 'People with a seat on an appliance you unticked will lose it.' : '';
+    const alsoLater = document.querySelector('[name=e-scope][value=later]:checked'), others = alsoLater ? laterOnes(e).filter(x => !isCommitted(x)) : [];
+    const edited = Object.entries(FORM_FIELDS).filter(([, ids]) => ids.some(id => isEdited(byId(id)))).map(([field]) => field);
+    const affected = [e, ...(edited.includes('vehicles') ? others : [])];
+    const losesSeats = x => { const seats = (crewOf(x) || {}).assign || {}; return typed.crewType && Object.keys(seats).some(v => !typed.vehicles.includes(v) && Object.values(seats[v] || {}).some(Boolean)); };
+    const lost = typed.crewType ? [] : affected.filter(x => x.crewType && peopleWarning(x));
+    const warning = lost.length ? (affected.length === 1 ? peopleWarning(e) : 'People marked available or with a seat on these dates will be lost.') : affected.some(losesSeats) ? 'People with a seat on an appliance you unticked will lose it.' : '';
     if (warning && byId('e-warn').textContent !== warning) { byId('e-warn').textContent = warning; byId('e-save').textContent = 'Save anyway'; return; }
     // Only what was changed here, so an old copy of the rest can't overwrite someone else's change
-    Object.entries(FORM_FIELDS).filter(([, ids]) => ids.some(id => isEdited(byId(id)))).forEach(([field]) => { e[field] = typed[field]; });
+    const moved = daysBetween(e.date, typed.date), lasts = typed.end ? daysBetween(typed.date, typed.end) : 0;
+    others.forEach(x => {
+      edited.filter(field => field !== 'date' && field !== 'end').forEach(field => { x[field] = Array.isArray(typed[field]) ? [...typed[field]] : typed[field]; });
+      if (edited.includes('date')) x.date = addDays(x.date, moved);
+      if (edited.includes('end')) x.end = lasts ? addDays(x.date, lasts) : '';
+    });
+    edited.forEach(field => { e[field] = typed[field]; });
   } else {
-    e = { id: newId(), ...typed, cancelled: false, crew: null, batch: '', edited: false };
-    db.events.push(e);
+    const { dates } = formDates(), lasts = typed.end ? daysBetween(typed.date, typed.end) : 0, series = dates.length > 1 ? 's' + newId() : '';
+    const added = dates.map(date => ({ id: newId(), ...typed, vehicles: [...typed.vehicles], date, end: lasts ? addDays(date, lasts) : '', cancelled: false, crew: null, batch: '', edited: false, series }));
+    db.events.push(...added);
+    e = added[0];
     ui.month = e.date.slice(0, 7);
+    if (series) { sheet.close(); changed(); toast(e.name + ' saved on ' + added.length + ' dates'); return; }
   }
   sheet.close();
   changed();
@@ -543,16 +623,30 @@ const ACTIONS = {
   show: x => showEvent(Number(x)),
   add: x => showForm(null, x),
   edit: x => showForm(Number(x)),
+  duplicate(x) { const e = eventById(x); if (e) showForm(null, '', e); },
   crews: x => { location.href = 'hub.html#crew-' + x; },
 
   askCancel(x) {
-    const e = eventById(x);
-    if (e) ask('Cancel this event?', esc(e.name) + ' stays on the calendar, marked Cancelled' + (e.crewType ? ', and goes from members\' upcoming events' : '') + '. This can\'t be undone.', 'Cancel event', 'cancel', e, 'Keep event');
+    const e = eventById(x), later = e && laterOnes(e).length;
+    if (e) ask('Cancel this event?', esc(e.name) + ' stays on the calendar, marked Cancelled' + (e.crewType ? ', and goes from members\' upcoming events' : '') + '. This can\'t be undone.', 'Cancel event', 'cancel', e, 'Keep event', later && { action: 'cancelLater', count: later });
+  },
+  cancelLater(x) {
+    const e = eventById(x); if (!e) return;
+    const all = [e, ...laterOnes(e)];
+    all.forEach(one => { one.cancelled = true; });
+    changed(); showEvent(e.id); toast(all.length + ' dates are cancelled');
   },
   cancel(x) { const e = eventById(x); if (!e) return; e.cancelled = true; changed(); showEvent(e.id); toast(e.name + ' is cancelled'); },
   askDelete(x) {
-    const e = eventById(x), warning = e && peopleWarning(e);
-    if (e) ask('Delete this event?', esc(e.name) + ' will be removed from the calendar' + (e.crewType ? ' and from Crews' : '') + '. This can\'t be undone.' + (warning ? `<br><br><span class="bad">${warning}</span>` : ''), 'Delete', 'remove', e);
+    const e = eventById(x), warning = e && peopleWarning(e), later = e ? laterOnes(e) : [], going = later.filter(one => !isSent(one));
+    const notes = [warning, going.some(peopleWarning) && 'People have marked themselves available, or have a seat, on later dates.'].filter(Boolean).join(' ');
+    const staying = later.length > going.length ? ' Later dates whose crew has gone to the FCC stay on the calendar.' : '';
+    if (e) ask('Delete this event?', esc(e.name) + ' will be removed from the calendar' + (e.crewType ? ' and from Crews' : '') + '. This can\'t be undone.' + staying + (notes ? `<br><br><span class="bad">${notes}</span>` : ''), 'Delete', 'remove', e, 'Back', going.length > 0 && { action: 'removeLater', count: going.length });
+  },
+  removeLater(x) {
+    const e = eventById(x); if (!e) return;
+    const going = [e, ...laterOnes(e).filter(one => !isSent(one))];
+    db.events = db.events.filter(one => !going.includes(one)); sheet.close(); changed(); toast(going.length + ' dates deleted');
   },
   remove(x) { db.events = db.events.filter(e => e.id !== Number(x)); sheet.close(); changed(); toast('Event deleted'); },
 
@@ -581,6 +675,8 @@ document.addEventListener('change', e => {
   if (id === 'f-cat') { ui.category = value; render(); }
   if (id === 'e-allday') byId('e-times').hidden = checked;
   if (id === 'e-crew') byId('e-crewbox').hidden = !checked;
+  if (id === 'e-date' && byId('f-event').dataset.days && isDate(value)) byId('e-end').value = addDays(value, Number(byId('f-event').dataset.days)); // a copy lasts as long
+  if (['e-date', 'e-repeat', 'e-weeks', 'e-until'].includes(id) && byId('e-repeat')) showRepeat();
   if (id === 'u-file') readUpload(e.target);
   if (dataset.match !== undefined || dataset.row) {
     if (dataset.row) upload.items.find(i => i.row === Number(dataset.row)).ticked = checked; else upload.matches[dataset.match] = value;
@@ -658,7 +754,7 @@ const demo = {
     return { removed: going.length, kept: [] };
   },
   sample() {
-    const event = (n, name, cat, date, more) => ({ id: n, name, cat, date, end: '', start: '', finish: '', location: '', notes: '', cancelled: false, crewType: '', vehicles: [], crew: null, batch: '', edited: false, ...more });
+    const event = (n, name, cat, date, more) => ({ id: n, name, cat, date, end: '', start: '', finish: '', location: '', notes: '', cancelled: false, crewType: '', vehicles: [], crew: null, batch: '', edited: false, series: '', ...more });
     const day = n => addDays(today(), n);
     return [
       event(1, 'Training night: pumps', 'training', day(2), { start: '19:00', finish: '21:30', location: 'Terrey Hills station' }),

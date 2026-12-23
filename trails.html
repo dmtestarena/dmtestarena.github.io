@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Terrey Hills Fire Trails</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Serif+4:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+/* The header, tabs, cards, buttons, forms and pop-up match hydrants.html */
+:root{--info:light-dark(#e8f1fb,#1c2a3a);--infoi:light-dark(#1d4f8c,#a9c8ee);
+/* A trail's condition, on the map and in lists */
+--s-green:#1fd655;--s-grey:#c8c8c8;--s-orange:#ff8a00;--s-red:#ff1f3d;
+/* The RFS's own colours for each type of trail. Purple is ours: not in the plan. */
+--strategic:#ee3524;--tactical:#2a6ebb;--other:#5f6062;--unlisted:#9b4dca}
+#toast{z-index:3000}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#1a1a1a;color:#fff;border-bottom:4px solid var(--red);position:sticky;top:0;z-index:1001}
+.hd{max-width:1100px;margin:auto;padding:10px max(14px,3vw);display:flex;gap:12px;align-items:center}
+.badge{width:42px;height:42px;flex:none;display:block}
+.badge img{width:100%;height:100%;border-radius:50%;display:block}
+.bt{flex:1}
+.bt b{display:block;font:600 21px/1.1 "Source Serif 4",Georgia,serif}
+.bt span{font:500 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.hub{color:#fff;text-decoration:none;border:1px solid #555;border-radius:10px;padding:8px 12px;font:600 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+nav{background:#1a1a1a;border-bottom:1px solid #333;position:sticky;top:66px;z-index:1000}
+nav div{max-width:1100px;margin:auto;display:flex;overflow-x:auto}
+nav button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;color:#bbb;border-radius:0;min-height:46px;font:600 14px Inter,sans-serif;padding:8px 14px;cursor:pointer}
+nav button.on{color:#fff;border-bottom-color:var(--red)}
+main{max-width:1100px;margin:auto;padding:14px max(14px,3vw) 40px}
+#mapwrap{position:relative;height:calc(100dvh - 118px);min-height:380px;display:none}
+#map{position:absolute;inset:0}
+.mapbar{position:absolute;z-index:500;top:10px;left:54px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.mapbar>*{pointer-events:auto}
+.mapbar button{min-height:38px;padding:4px 12px;font-size:14px;box-shadow:0 1px 4px #0005}
+.legend{position:absolute;z-index:500;left:10px;bottom:22px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 1px 6px #0004;max-width:calc(100% - 20px)}
+.legend button{display:flex;align-items:center;gap:8px;background:none;border:0;min-height:30px;padding:2px 4px;font-size:13px;font-weight:500;width:100%;text-align:left;border-radius:6px}
+.legend button.off{opacity:.4;text-decoration:line-through}
+.legend b{margin-left:auto;padding-left:10px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none;border:2px solid #1a1a1a}
+.green{background:var(--s-green)}
+.grey{background:var(--s-grey)}
+.orange{background:var(--s-orange)}
+.red{background:var(--s-red)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 13px Inter,sans-serif;border-radius:20px;padding:3px 10px 3px 6px;background:var(--in);border:1px solid var(--line);white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cap{font:700 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin:0 0 8px}
+h1{margin:4px 0 12px;font:700 24px "Source Serif 4",Georgia,serif}
+h2{margin:0 0 8px;font:700 20px "Source Serif 4",Georgia,serif}
+.note{color:var(--mute);font-size:14px}
+.info{background:var(--info);color:var(--infoi);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+label,.lab{display:block;font:700 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:12px 0 6px}
+select,input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;font-weight:600;cursor:pointer}
+button.p{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li small{color:var(--mute);display:block}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{position:sticky;top:0;background:var(--in);text-align:left;font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--in)}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px;align-items:end}
+.filters label{margin-top:0}
+.counts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{display:flex;align-items:center;gap:10px;background:var(--in);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:48px;font:500 15px Inter,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0;margin:0;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{margin:0;display:flex;align-items:center;gap:8px;background:var(--in);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:46px;font:600 15px Inter,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0;cursor:pointer}
+.seg input{width:20px;height:20px;min-height:0;margin:0}
+.seg label:has(input:checked){border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#sheet{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+.pane{background:var(--bg);width:100%;max-width:680px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;border-top:6px solid var(--red)}
+@media(min-width:700px){
+#sheet{align-items:center}
+.pane{border-radius:18px}}
+.ph{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);z-index:2}
+.ph h2{margin:0;flex:1}
+.pb{padding:14px 16px 24px}
+.hist{border-left:4px solid var(--line);padding:6px 0 6px 12px;margin:8px 0}
+.hist b{font-size:15px}
+.hist p{margin:2px 0;font-size:14px}
+.hero{margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hero img{display:block;width:100%;max-height:300px;object-fit:cover;cursor:zoom-in;background:var(--in)}
+.hero p{margin:0;padding:8px 12px;font-size:14px;color:var(--mute)}
+.zoom{display:none}
+.zoom.on{position:fixed;inset:0;background:#000e;z-index:4000;display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;border-radius:8px}
+img.th{cursor:zoom-in;width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;margin-top:6px}
+.near{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left;cursor:pointer;font-weight:400}
+.demo{background:light-dark(#fff3e0,#3a2a12);color:light-dark(#7a4a00,#f3c98b);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+.leaflet-container{font:14px Inter,system-ui,sans-serif}
+.me-dot{background:#1d6fe0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #1d6fe066}
+.show-s{display:none}
+td small.show-s{display:none}
+@media(max-width:640px){
+nav button{padding:8px 9px}
+td,th{padding-left:8px;padding-right:8px}
+td small.show-s{display:block}
+.hide-s{display:none}
+.show-s{display:block}}
+/* Lines on the map, and the short samples of them in lists */
+.t-strategic{--c:var(--strategic)}
+.t-tactical{--c:var(--tactical)}
+.t-other{--c:var(--other)}
+.t-unlisted{--c:var(--unlisted)}
+.c-green{--c:var(--s-green)}
+.c-grey{--c:var(--s-grey)}
+.c-orange{--c:var(--s-orange)}
+.c-red{--c:var(--s-red)}
+.trail{stroke:var(--c);stroke-width:4.5}
+.casing{stroke:#fff;stroke-width:9;stroke-opacity:.9}
+.trail.c-green,.trail.c-grey,.trail.c-orange,.trail.c-red{stroke-width:5}
+.touch{stroke-opacity:0;stroke-width:26}
+.touch:focus{outline:none;stroke:#1d6fe0;stroke-opacity:.35}
+.area{stroke:#00c8d7;stroke-width:3;fill:none}
+.ls{width:44px;height:10px;flex:none;background:#fff;border-radius:3px;vertical-align:middle}
+.ls path{stroke:var(--c);stroke-width:4;stroke-linecap:round;fill:none}
+.lk{display:flex;align-items:center;gap:4px;font-size:12px;flex-wrap:wrap}
+.lk .ls{width:30px}
+.tname{display:none;background:#fffd;border:0;box-shadow:0 1px 3px #0006;border-radius:5px;padding:1px 6px;font-weight:700;font-size:12px;color:#1a1a1a}
+.names .tname{display:block}
+.gate{background:#fff;border:2px solid #1a1a1a;border-radius:50%;box-shadow:0 1px 4px #0006}
+.gate svg{display:block;width:100%;height:100%;fill:none;stroke:#1a1a1a;stroke-width:2;stroke-linejoin:round}
+.count{background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+.near small,td small{color:var(--mute);display:block}
+.gp{width:52px;height:52px;flex:none;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:22px;background:var(--in)}
+.it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.it .sp{flex:1 1 200px;font-weight:600}
+.it .seg{flex:none}
+button.small{min-height:36px;padding:4px 10px;margin-top:6px}
+/* Trail information */
+#main p,#main li{max-width:72ch}
+#main .card a{color:inherit}
+.ty{display:flex;gap:12px;align-items:flex-start}
+.ty>.ls{margin-top:7px}
+.ty>span:last-child{flex:1}
+.std td,.std th{padding:8px 6px}
+td .pill{white-space:normal}
+.card .near{margin:10px 0 0}
+.sign{display:inline-flex;align-items:center;gap:8px;flex:none;background:#fdb71a;color:#111;font:700 14px Arial,sans-serif;padding:6px 20px 6px 10px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
+.sign i{font-style:normal;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+.sign .cert{color:#d22630;border:3px solid #d22630;font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="hd"><a class="badge" href="index.html" title="Operations Hub"><img src="logo.webp" alt="Terrey Hills Brigade logo"></a>
+<div class="bt"><b>Terrey Hills RFB</b><span>Fire trails</span></div><a class="hub" href="index.html">⌂ Ops Hub</a></div></header>
+<nav aria-label="Fire trails"><div id="tabs"></div></nav>
+<div id="mapwrap"><div id="map" role="application" aria-label="Fire trail map"></div>
+  <div class="mapbar"><button data-a="layer" id="m-layer">Aerial</button><button data-a="colours" id="m-colours">Show condition</button><button data-a="myPlace">◎ My location</button></div>
+  <div class="legend" id="legend"></div></div>
+<main id="main"></main>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title"><div class="pane"><div class="ph"><h2 id="s-title"></h2><button id="s-close">Close</button></div><div class="pb" id="s-body"></div></div></div>
+<div id="zoom" class="zoom" role="dialog" aria-modal="true" aria-label="Photo, full size"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="shared.js"></script>
+<script src="brigade-settings.js"></script>
+<script src="trails-data.js"></script>
+<script src="leaflet.js"></script>
+<script>
+{
+'use strict';
+const { byId, esc, html, ymd } = Hub;
+const SETTINGS = window.TH_BRIGADE.TRAILS, AREA = window.TH_TRAIL_AREA;
+const LIVE = window.TH && TH.live; // false: sample data kept on this device
+const toast = text => Hub.toast(text, 3000);
+const today = () => ymd();
+
+const DEMO_KEY = 'th.trails.v1';
+const TABS = [['map', 'Map'], ['register', 'Register'], ['checks', 'Checks'], ['gates', 'Gates'], ['info', 'Information']];
+const NAMES_FROM_ZOOM = 15; // trail names show on the map from this close
+
+/** How each type and category is drawn. These are the RFS's own fire trail map symbols. */
+const TYPES = {
+  Strategic: { css: 't-strategic', plural: 'Strategic' }, Tactical: { css: 't-tactical', plural: 'Tactical' },
+  'Track/other': { css: 't-other', plural: 'Track or other' }, 'Not listed': { css: 't-unlisted', plural: 'Not in the plan' }
+};
+const DASHES = { 1: '', 7: '14 9', 9: '1 9', '': '' };
+/** What each check result, or lack of one, looks like. Worst first. */
+const CONDITIONS = { red: 'Closed', orange: 'Open with problems', grey: 'Overdue or never checked', green: 'Open' };
+const RESULT_COLOUR = { Open: 'green', 'Open with problems': 'orange', Closed: 'red' };
+
+// ── The data ────────────────────────────────────────────────────────────────
+
+let db = { trails: [], gates: [], checks: [], members: [] }; // trails holds only corrections to trails-data.js
+let role = LIVE ? null : 'exec';
+let store = null;
+
+/** What is on screen. colours is 'type' or 'condition'. */
+const ui = { tab: 'map', search: '', type: '', colours: 'type', hidden: {} };
+let drawnTab = '';
+let open = null;     // the open pop-up: { view, id }
+let position = null; // where this device is: { lat, lon, acc }
+let photo = '';      // the picture in the open form
+
+let trails = [];     // the list from trails-data.js, with the brigade's corrections
+const trail = id => trails.find(t => t.id === id);
+const gate = id => db.gates.find(g => g.id === Number(id));
+const gatesOn = t => db.gates.filter(g => g.trail === t.id);
+const memberNames = () => db.members.filter(m => m.status !== 'Archived').map(m => m.name).filter(Boolean).sort();
+const me = name => TH.pref('trails.me', name); // who is using this device
+
+function save() {
+  if (LIVE) { store.changed(); return; }
+  const { trails: corrections, gates, checks } = db;
+  try { localStorage.setItem(DEMO_KEY, JSON.stringify({ trails: corrections, gates, checks })); } catch (e) { toast('This device is out of storage space'); }
+}
+/** Call after changing db: saves it and redraws. */
+function changed() { save(); render(); }
+
+// ── Dates and wording ───────────────────────────────────────────────────────
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dayText(day) {
+  if (!day) return '';
+  const [y, m, d] = day.split('-').map(Number);
+  return d + ' ' + MONTHS[m - 1] + ' ' + y;
+}
+function addMonths(day, n) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, d)).toISOString().slice(0, 10);
+}
+const category = t => t.cat ? 'Category ' + t.cat : 'Category not known';
+const lengthText = t => t.metres < 950 ? Math.round(t.metres / 50) * 50 + ' m' : (t.metres / 1000).toFixed(1) + ' km';
+/** Every key named for this trail, on the trail itself or on one of its gates. */
+const keysFor = t => [...new Set([t.keys, ...gatesOn(t).map(g => g.keys)].map(k => (k || '').trim()).filter(Boolean))];
+/** Four digits together look like a padlock code. (Also in Code.gs) */
+const looksLikeCode = text => /\d([\s.-]*\d){3}/.test(text);
+
+const RADIANS = Math.PI / 180, EARTH_RADIUS = 6371000; // metres
+function metresBetween([latA, lonA], [latB, lonB]) {
+  const x = Math.sin((latB - latA) * RADIANS / 2) ** 2 + Math.cos(latA * RADIANS) * Math.cos(latB * RADIANS) * Math.sin((lonB - lonA) * RADIANS / 2) ** 2;
+  return 2 * EARTH_RADIUS * Math.asin(Math.sqrt(x));
+}
+const LENGTHS = Object.fromEntries(window.TH_TRAILS.map(t =>
+  [t.id, t.lines.reduce((sum, line) => sum + line.slice(1).reduce((n, point, i) => n + metresBetween(line[i], point), 0), 0)]));
+
+// ── Condition ───────────────────────────────────────────────────────────────
+
+let history = {}; // { trail id: its checks, newest first }
+const historyOf = t => history[t.id] || [];
+
+/** Worked out once each time the data changes. */
+function workOut() {
+  trails = window.TH_TRAILS.map(t => ({ keys: '', notes: '', ...t, ...db.trails.find(c => c.id === t.id), metres: LENGTHS[t.id] })).sort((a, b) => a.name.localeCompare(b.name));
+  history = {};
+  db.checks.forEach(c => { (history[c.trail] = history[c.trail] || []).push(c); });
+  Object.values(history).forEach(list => list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id));
+}
+/** The latest check decides. A problem or closure stays until a later check clears it, however old it is. */
+function condition(t) {
+  const check = historyOf(t)[0];
+  if (!check) return { colour: 'grey', text: 'Never checked' };
+  const due = addMonths(check.date, SETTINGS.checkEveryMonths), on = ' on ' + dayText(check.date);
+  if (check.result !== 'Open') return { colour: RESULT_COLOUR[check.result], text: check.result + on, check, due };
+  return today() >= due ? { colour: 'grey', text: 'Overdue, last checked ' + dayText(check.date), check, due } : { colour: 'green', text: 'Open' + on, check, due };
+}
+const withColour = colour => trails.filter(t => condition(t).colour === colour);
+
+const dot = colour => `<span class="dot ${colour}"></span>`;
+const pill = ({ colour, text }) => `<span class="pill">${dot(colour)}${esc(text)}</span>`;
+/** A short piece of line, drawn as it is on the map. */
+const sample = (type, cat) => `<svg class="ls" viewBox="0 0 48 10" aria-hidden="true"><path d="M3 5h42" class="${TYPES[type].css}" stroke-dasharray="${DASHES[cat || '']}"/></svg>`;
+const typeTag = t => `<span class="pill">${sample(t.type, t.cat)}${esc(t.type)}, ${category(t).toLowerCase()}</span>`;
+
+// ── Map ─────────────────────────────────────────────────────────────────────
+
+let map = null, trailLayer, gateLayer, streetMap, aerialMap, meMarker = null, drawnLooks = '';
+
+function startMap() {
+  map = L.map('map', { zoomSnap: 0.25 });
+  streetMap = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  aerialMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
+  const showNames = () => byId('map').classList.toggle('names', map.getZoom() >= NAMES_FROM_ZOOM);
+  map.on('zoomend', showNames);
+  // On a phone the key covers the bottom of the map and the buttons the top, so the trails start between them
+  drawLegend();
+  const phone = innerWidth < 640;
+  map.fitBounds(L.latLngBounds(AREA), { paddingTopLeft: [10, phone ? 95 : 10], paddingBottomRight: [10, phone ? byId('legend').offsetHeight + 28 : 10] });
+  L.polygon(AREA, { className: 'area', interactive: false }).addTo(map);
+  trailLayer = L.layerGroup().addTo(map);
+  gateLayer = L.layerGroup().addTo(map);
+  showNames();
+  if (position) showMe();
+}
+const groupOf = t => ui.colours === 'type' ? t.type : condition(t).colour;
+
+function drawMap() {
+  if (!map) startMap();
+  const shown = trails.filter(t => !ui.hidden[groupOf(t)]);
+  const looks = JSON.stringify([ui.colours, shown.map(t => [t.id, t.name, t.type, t.cat, condition(t)]), db.gates]);
+  if (looks !== drawnLooks) {
+    drawnLooks = looks;
+    trailLayer.clearLayers();
+    gateLayer.clearLayers();
+    shown.forEach(drawTrail);
+    db.gates.filter(g => shown.some(t => t.id === g.trail)).forEach(drawGate);
+  }
+  drawLegend();
+}
+function drawTrail(t) {
+  const { colour, text } = condition(t), byType = ui.colours === 'type';
+  L.polyline(t.lines, { className: 'casing', interactive: false }).addTo(trailLayer);
+  L.polyline(t.lines, { className: 'trail ' + (byType ? TYPES[t.type].css : 'c-' + colour), dashArray: byType ? DASHES[t.cat] : '', interactive: false }).addTo(trailLayer);
+  // A wide line nobody can see, so a trail is easy to tap
+  const touch = L.polyline(t.lines, { className: 'touch' }).on('click', () => showTrail(t.id)).addTo(trailLayer);
+  touch.bindTooltip(esc(t.name), { permanent: true, direction: 'center', className: 'tname', interactive: false });
+  touch.getElement().dataset.trail = t.id;
+  touch.getElement().setAttribute('aria-label', t.name + ', ' + text);
+}
+const gateIcon = () => L.divIcon({ className: 'gate', html: '<svg viewBox="0 0 24 24"><path d="M5 7v10l14-10v10z"/></svg>', iconSize: [26, 26] });
+const drawGate = g => L.marker([g.lat, g.lon], { icon: gateIcon(), title: g.name, alt: 'Gate: ' + g.name }).on('click', () => showGate(g.id)).addTo(gateLayer);
+
+function drawLegend() {
+  const byType = ui.colours === 'type', groups = byType ? Object.keys(TYPES) : Object.keys(CONDITIONS).reverse();
+  Hub.update(byId('legend'), html`
+    <div class="cap" style="margin:0 0 4px;font-size:11px">${byType ? 'Type' : 'Condition'} · tap to hide</div>
+    ${groups.map(g => `<button data-leg="${g}" data-key="${g}" class="${ui.hidden[g] ? 'off' : ''}" aria-pressed="${!ui.hidden[g]}">${byType ? sample(g, 1) + TYPES[g].plural : dot(g) + CONDITIONS[g]}<b>${trails.filter(t => groupOf(t) === g).length}</b></button>`)}
+    ${byType && `<div class="note lk">${sample('Strategic', 1)}Category 1 ${sample('Strategic', 7)}7 ${sample('Strategic', 9)}9</div>`}
+    <div class="note" style="font-size:12px;margin-top:2px">Positions are from a 2020 map and are approximate.</div>`);
+}
+
+function locate(then) {
+  if (!navigator.geolocation) { toast('This device can\'t share its location'); return; }
+  toast('Finding your location…');
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    position = { lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy };
+    if (map) showMe();
+    then(position);
+  }, e => toast(e.code === 1 ? 'Location is blocked. Allow it for this site in the browser settings.' : 'Couldn\'t get your location. Try again outside.'),
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+}
+function showMe() {
+  const here = [position.lat, position.lon];
+  if (meMarker) meMarker.setLatLng(here);
+  else meMarker = L.marker(here, { icon: L.divIcon({ className: 'me-dot', iconSize: [16, 16] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+}
+
+// ── Screens ─────────────────────────────────────────────────────────────────
+
+const demoNote = () => LIVE ? '' : '<div class="demo">Demo: the checks, gates and keys shown are made-up samples and are saved on this device only. Once the hub is connected, everything saves to the brigade sheet.</div>';
+const none = text => `<p class="note" style="margin:0">${text}</p>`;
+const option = (value, text, chosen) => `<option value="${esc(value)}"${chosen === value ? ' selected' : ''}>${esc(text)}</option>`;
+
+const SCREENS = {
+  register() {
+    const words = ui.search.trim().toLowerCase();
+    const rows = trails.filter(t => (!ui.type || t.type === ui.type) && (!words || [t.name, t.manager, t.notes, ...keysFor(t)].join(' ').toLowerCase().includes(words)));
+    return html`${demoNote()}<h1>Fire trail register</h1>
+      <div class="counts">${Object.keys(CONDITIONS).map(c => `<span class="pill">${dot(c)}${CONDITIONS[c]}: ${withColour(c).length}</span>`)}<span class="pill">Total: ${trails.length}</span></div>
+      <div class="filters"><div class="q"><label for="f-q">Search</label><input id="f-q" placeholder="Trail, land manager or key" value="${esc(ui.search)}"></div>
+      <div><label for="f-type">Type</label><select id="f-type">${option('', 'All', ui.type)}${Object.keys(TYPES).map(t => option(t, TYPES[t].plural, ui.type))}</select></div></div>
+      <p class="note" style="margin:0 0 8px">${rows.length} shown. Tap a row to see its gates and history, or to record a check.</p>
+      <div class="tw"><table><thead><tr><th>Trail</th><th>Condition</th><th class="hide-s">Type</th><th class="hide-s">Category</th><th class="hide-s">Length</th><th class="hide-s">Keys</th></tr></thead>
+      <tbody>${rows.map(registerRow)}</tbody></table></div>`;
+  },
+
+  checks() {
+    const attention = [...withColour('red'), ...withColour('orange')], due = withColour('grey');
+    const recent = [...db.checks].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 15);
+    return html`${demoNote()}<h1>Trail checks</h1>
+      <div class="info">Check every trail before the fire season starts on 1 October, and again after storms, floods, heavy rain or strong wind. A trail is only as good as its last check.</div>
+      <div class="card"><p class="cap">Closed or has problems (${attention.length})</p>${attention.length ? attention.map(problemRow) : none('No known problems.')}</div>
+      <div class="card" style="border-top-color:var(--s-grey)"><p class="cap" style="color:var(--mute)">Overdue or never checked (${due.length})</p>${due.length ? due.map(dueRow) : none('Every trail has been checked in the last ' + SETTINGS.checkEveryMonths + ' months.')}</div>
+      <div class="card"><h2>Latest checks</h2>${recent.length ? recent.map(recentRow) : none('None yet.')}</div>`;
+  },
+
+  gates() {
+    const withGates = trails.filter(t => gatesOn(t).length || t.keys), exec = role === 'exec';
+    return html`${demoNote()}
+      <div class="row" style="margin-bottom:8px"><h1 style="margin:0;flex:1 1 200px">Gates and keys</h1>${exec && '<button data-a="addGate">+ Add gate</button>'}</div>
+      <div class="info">This shows which key opens each gate, by the key's name. Padlock codes are never kept here. Ask the officer in charge.</div>
+      ${withGates.length ? withGates.map(gateCard) : `<div class="card">${none(exec ? 'No gates yet. Tap + Add gate, ideally while standing at one.' : 'No gates yet. An executive can add them.')}</div>`}`;
+  },
+
+  info: () => demoNote() + infoScreen()
+};
+
+function registerRow(t) {
+  return html`
+    <tr class="click" data-open="${t.id}" data-key="${t.id}" tabindex="0"><td><b>${esc(t.name)}</b><small class="show-s">${esc(t.type)}, ${category(t).toLowerCase()}</small></td><td>${pill(condition(t))}</td>
+    <td class="hide-s">${esc(t.type)}</td><td class="hide-s">${esc(t.cat || 'Not known')}</td><td class="hide-s">${lengthText(t)}</td><td class="hide-s">${esc(keysFor(t).join(', '))}</td></tr>`;
+}
+const detailsButton = t => `<button data-open="${t.id}" aria-label="Details of ${esc(t.name)}">Details</button>`;
+function problemRow(t) {
+  const { colour, text, check } = condition(t);
+  return html`<div class="li" data-key="${t.id}">${dot(colour)}<span class="sp"><b>${esc(t.name)}</b><small>${esc(text)} · ${esc(check.by)}</small><small style="color:var(--ink)">${esc(check.comments)}</small></span>${detailsButton(t)}</div>`;
+}
+const dueRow = t => html`<div class="li" data-key="${t.id}">${dot('grey')}<span class="sp"><b>${esc(t.name)}</b><small>${esc(condition(t).text)}</small></span>${detailsButton(t)}</div>`;
+function recentRow(check) {
+  const t = trail(check.trail);
+  return t ? html`<div class="li" data-key="${check.id}">${dot(RESULT_COLOUR[check.result])}<span class="sp"><b>${esc(t.name)}</b><small>${dayText(check.date)} · ${esc(check.result)} · ${esc(check.by)}</small></span>${detailsButton(t)}</div>` : '';
+}
+const gateCard = t => html`
+  <div class="card" data-key="${t.id}"><div class="row"><h2 class="sp" style="margin:0">${esc(t.name)}</h2>${detailsButton(t)}</div>
+  ${t.keys && `<p style="margin:6px 0 0"><b>Key for the trail:</b> ${esc(t.keys)}</p>`}${gatesOn(t).map(gateRow)}</div>`;
+const gateRow = g => html`
+  <button class="near" data-gate="${g.id}" data-key="${g.id}">${g.photo ? `<img class="gp" src="${esc(TH.photoSrc(g.photo, 200))}" data-keep="${esc(g.photo)}" onerror="thPhotoFallback(this)" alt="">` : '<span class="gp" aria-hidden="true">🚧</span>'}
+  <span class="sp"><b>${esc(g.name)}</b><small>${g.keys ? '🔑 ' + esc(g.keys) : 'Key not recorded'}</small></span></button>`;
+
+// ── Trail information ───────────────────────────────────────────────────────
+// Written in the brigade's own words from the RFS documents listed at the end of the screen.
+
+const RFS = 'https://www.rfs.nsw.gov.au/';
+const DOCUMENTS = [
+  ['Fire Trail Standards (November 2023)', 'The full standards', '__data/assets/pdf_file/0009/69552/RFS-Fire-Trail-Standards-Nov2023.pdf'],
+  ['Fire trails fact sheet (October 2024)', 'Two pages on types and terms', '__data/assets/pdf_file/0005/272849/Fire-Trails-Fact-Sheet.pdf'],
+  ['Fire trail symbols poster', 'What the symbols on RFS maps mean', '__data/assets/pdf_file/0018/273303/Fire-Trails-Symbology-A3-Poster.pdf'],
+  ['Fire Access and Fire Trail Plans', 'Including the Northern Beaches plan', 'plan-and-prepare/fire-trails/fire-access-and-fire-trail-faft-plans'],
+  ['Register of certified fire trails', 'Which trails the RFS has certified', 'plan-and-prepare/fire-trails/fire-trail-register']
+];
+const STANDARDS = [
+  ['Trail width', '4.0 m', '3.5 m', '3.0 m'],
+  ['Width, if passing bays are under 120 m apart', '3.5 m', '3.0 m', '2.5 m'],
+  ['Clear height', '4 m', '4 m', '4 m'],
+  ['Clear each side of the centre', '3 m', '2.75 m', '2.5 m *'],
+  ['Must carry', '15 tonnes', '8 tonnes', '4 tonnes'],
+  ['On one axle', '9 tonnes', '6 tonnes', '2 tonnes'],
+  ['Width at a passing bay', '6 m', '5.5 m', '5 m'],
+  ['Turnaround bay, off the trail', '6 m × 6 m', '5.5 m × 6 m', '5.5 m × 6 m'],
+  ['Or a turning circle', '22 m across', '17 m across', '16 m across']
+];
+const sign = (name, cat, certified) => `<span class="sign" role="img" aria-label="Yellow sign: ${name} F/T, ${cat} ${certified ? 'in a red circle' : 'in plain black'}"><b>${name} F/T</b><i class="${certified ? 'cert' : ''}">${cat}</i></span>`;
+
+const infoScreen = () => html`<h1>Trail information</h1>
+  <div class="info">This is a brigade guide to help you learn the trails. It isn't the official fire trail register, and it doesn't tell you a trail is open today. At an incident, follow the officer in charge and what you see on the ground.</div>
+
+  <div class="card"><h2>What a fire trail is for</h2>
+  <p>Fire trails let crews reach a fire, contain it and get out again. They are also used as control lines and to look after bush fire risk through the year, such as for hazard reductions.</p>
+  <p>The district's Bush Fire Management Committee lists them in a Fire Access and Fire Trail Plan. A trail in that plan is called an <b>identified fire trail</b>. Being in the plan doesn't mean a trail is in good condition. Only a certified trail has been shown to meet the standards.</p></div>
+
+  <div class="card"><h2>Strategic, tactical or other</h2>
+  <p class="ty">${sample('Strategic', 1)}<span><b>Strategic.</b> The top priority. These matter most for fighting and managing fire across the wider area, and for getting to fires from key staging areas. The RFS standards are written for them.</span></p>
+  <p class="ty">${sample('Tactical', 1)}<span><b>Tactical.</b> These give access to a smaller local area. They don't need to be certified, but the land's owner must keep them good enough to drive.</span></p>
+  <p class="ty">${sample('Track/other', 1)}<span><b>Track or other.</b> In the plan, but neither strategic nor tactical. Don't assume you can get through.</span></p>
+  <p class="ty">${sample('Not listed', 1)}<span><b>Not in the plan.</b> This hub's own label for a trail on our map that the 2022 plan doesn't list.</span></p>
+  <p class="note">The colours are the same as on RFS maps, except purple, which is only used here.</p></div>
+
+  <div class="card"><h2>Which trucks fit</h2>
+  <p>Every trail has a category, which is the biggest tanker it is meant for. A smaller truck can use a trail built for a bigger one, but never the other way round.</p>
+  <p class="ty">${sample('Strategic', 1)}<span><b>Category 1</b>, a solid line. Heavy tankers, such as Terrey Hills 1: about 8 m long, 14 tonnes and 3.9 m high with aerials.</span></p>
+  <p class="ty">${sample('Strategic', 7)}<span><b>Category 7</b>, a dashed line. Medium tankers: about 6.3 m long and 7.5 tonnes.</span></p>
+  <p class="ty">${sample('Strategic', 9)}<span><b>Category 9</b>, a dotted line. Light tankers, such as Terrey Hills 9: about 5.5 m long and 3.8 tonnes.</span></p>
+  <p class="note">The categories don't cover the Pumper or the PC. Ask an officer before taking either on a trail.</p></div>
+
+  <div class="card"><h2>The standards at a glance</h2>
+  <div class="tw"><table class="std"><thead><tr><th>What</th><th>Cat 1</th><th>Cat 7</th><th>Cat 9</th></tr></thead><tbody>${STANDARDS.map(([what, ...cats]) => `<tr><td>${what}</td>${cats.map(c => `<td>${c}</td>`).join('')}</tr>`)}</tbody></table></div>
+  <p class="note">* The standards measure this one from the trail's surface, not its centre.</p>
+  <p>For every category:</p>
+  <ul><li><b>Passing bays</b> are no more than 250 m apart. One in five can be up to 300 m.</li>
+  <li><b>Turnaround bays</b> are every 500 m, at the end of the trail, and where the category changes.</li>
+  <li><b>Curves</b> can be driven in one go, without stopping or reversing.</li>
+  <li><b>Sideways slope</b> is no more than 6 degrees. More than that raises the risk of a rollover, as water moves in the tank.</li>
+  <li><b>Steepness</b> has no set figure. A full truck must be able to grip going up and down.</li>
+  <li><b>Drainage</b> keeps water from cutting up the trail or pooling on it.</li>
+  <li><b>Gates</b> can be worked by one person, and leave room to park off the road.</li>
+  <li><b>Signs</b> name the trail at every entry and junction. A dead end is marked at the last way out.</li></ul>
+  <p class="note">These are minimums. A trail can also meet the standards another way, if it is shown to be as safe.</p></div>
+
+  <div class="card"><h2>Reading the signs</h2>
+  <p class="ty">${sign('SAMPLE', 'C1', true)}<span><b>Red circle:</b> a certified trail. This one suits category 1 and smaller.</span></p>
+  <p class="ty">${sign('SAMPLE', 'C9', false)}<span><b>Plain black:</b> a tactical trail. This one only suits category 9.</span></p></div>
+
+  <div class="card"><h2>Certified, designated, registered</h2>
+  <p><b>Designated:</b> the RFS Commissioner has directed that the trail be set up on public land, or signed an agreement with a private owner.</p>
+  <p><b>Certified:</b> the whole trail, end to end, has been assessed and meets the standards.</p>
+  <p><b>Registered:</b> it is certified and on the Commissioner's public register, linked below.</p></div>
+
+  <div class="card"><h2>Looking after trails</h2>
+  <p>The land's manager, such as National Parks or the Council, maintains the trail. Condition should be checked at least before every fire season, and after severe storms, flooding, heavy rain or extreme wind.</p>
+  <p>If you find a problem, record it here so the next crew knows, and tell an officer so the land manager hears about it. Recording it here doesn't tell the land manager.</p></div>
+
+  <div class="card"><h2>Trails in our area</h2>
+  <p class="note" style="margin-top:0">Inside the blue line only. Tap a trail for more.</p>
+  <div class="tw"><table><thead><tr><th>Trail</th><th>Type</th><th>Cat</th><th class="hide-s">Length</th><th class="hide-s">Land manager</th></tr></thead>
+  <tbody>${trails.map(t => `<tr class="click" data-open="${t.id}" data-key="${t.id}" tabindex="0"><td><b>${esc(t.name)}</b></td><td>${esc(t.type)}</td><td>${esc(t.cat || '–')}</td><td class="hide-s">${lengthText(t)}</td><td class="hide-s">${esc(t.manager)}</td></tr>`)}</tbody></table></div>
+  <p class="note">Types, categories and land managers are from the Northern Beaches plan approved on 10 May 2022, plus any corrections made here. Lines and lengths are from the district's August 2020 map and are approximate.</p></div>
+
+  <div class="card"><h2>The official documents</h2>
+  ${DOCUMENTS.map(([name, about, address]) => `<div class="li"><span class="sp"><a href="${RFS + address}" target="_blank" rel="noopener"><b>${name}</b></a><small>${about}. On the RFS website.</small></span></div>`)}</div>`;
+
+// ── Drawing ─────────────────────────────────────────────────────────────────
+
+function render() {
+  workOut();
+  const bad = withColour('red').length + withColour('orange').length, newTab = ui.tab !== drawnTab, isMap = ui.tab === 'map';
+  const badge = bad ? ` <span class="count">${bad}</span>` : '';
+  Hub.update(byId('tabs'), TABS.map(([id, name]) => `<button data-tab="${id}" data-key="${id}" class="${ui.tab === id ? 'on' : ''}"${ui.tab === id ? ' aria-current="page"' : ''}>${name}${id === 'checks' ? badge : ''}</button>`).join(''));
+  byId('mapwrap').style.display = isMap ? 'block' : 'none';
+  byId('main').style.display = isMap ? 'none' : 'block';
+  if (isMap) {
+    if (map && newTab) map.invalidateSize(); // the window may have changed size while the map was hidden
+    drawMap();
+  } else if (newTab) byId('main').innerHTML = SCREENS[ui.tab]();
+  else Hub.update(byId('main'), SCREENS[ui.tab]()); // change only what is different, so typing and scrolling stay
+  drawnTab = ui.tab;
+  if (sheet.isOpen() && open.view === 'trail') showTrail(open.id);
+  if (sheet.isOpen() && open.view === 'gate') showGate(open.id);
+}
+
+// ── The pop-up ──────────────────────────────────────────────────────────────
+
+const sheet = Hub.dialog(byId('sheet'));
+
+function showSheet(title, markup, view, from) {
+  const refresh = sheet.isOpen() && open.view === view.view && open.id === view.id;
+  byId('s-title').textContent = title;
+  if (refresh) { Hub.update(byId('s-body'), markup); return; }
+  byId('s-body').innerHTML = markup;
+  byId('sheet').querySelector('.pane').scrollTop = 0;
+  open = view;
+  if (sheet.isOpen()) byId('s-close').focus(); else sheet.open(from, byId('s-close'));
+}
+const directions = (lat, lon, text) => `<a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}" target="_blank" rel="noopener"><button type="button" tabindex="-1">${text}</button></a>`;
+
+function showTrail(id, from) {
+  const t = trail(id);
+  if (!t) { sheet.close(); return; }
+  const checks = historyOf(t), gates = gatesOn(t), exec = role === 'exec', now = condition(t), keys = keysFor(t);
+  showSheet(t.name, html`
+    <p class="row" style="margin:0 0 10px">${pill(now)}${typeTag(t)}</p>
+    ${now.check && now.check.comments && now.colour !== 'green' && `<div class="info">${esc(now.check.comments)}</div>`}
+    <div class="row" style="margin-bottom:12px"><button class="p" data-a="checkForm" data-x="${t.id}">Record a check</button>
+    ${t.start && directions(t.start[0], t.start[1], 'Directions')}<button data-a="onMap" data-x="${t.id}">Show on map</button>${exec && `<button data-a="editTrail" data-x="${t.id}">Edit</button>`}</div>
+    <div class="card"><p class="cap">Details</p><p style="margin:0">About ${lengthText(t)}${t.from && ', starting from ' + esc(t.from)}.<br>Land manager: ${esc(t.manager || 'not known')}<br>${keys.length ? '🔑 ' + (keys.length > 1 ? 'Keys: ' : 'Key: ') + esc(keys.join(', ')) : 'Key: not recorded'}</p>
+    ${t.notes && `<p style="margin:6px 0 0">${esc(t.notes)}</p>`}${t.about && `<p class="note" style="margin:6px 0 0">${esc(t.about)}</p>`}</div>
+    <div class="card"><div class="row"><p class="cap sp">Gates (${gates.length})</p>${exec && `<button data-a="addGate" data-x="${t.id}">+ Add gate</button>`}</div>${gates.length ? gates.map(gateRow) : none('None recorded yet.')}</div>
+    <div class="card"><p class="cap">Checks (${checks.length})</p>${checks.length ? checks.map(historyItem) : none('No checks recorded yet.')}</div>`,
+  { view: 'trail', id: t.id }, from);
+}
+/** A photo that shows full size when tapped. Drive sends it at the width asked for. */
+const picture = (value, width, attributes) => `<img src="${esc(TH.photoSrc(value, width))}" data-photo="${esc(value)}" onerror="thPhotoFallback(this)" tabindex="0" role="button" ${attributes}>`;
+function historyItem(check) {
+  const words = value => SETTINGS.items.filter(i => (check.items || {})[i.id] === value).map(i => i.text).join('; ');
+  return html`
+    <div class="hist" data-key="${check.id}" style="border-left-color:var(--s-${RESULT_COLOUR[check.result] || 'grey'})"><b>${dayText(check.date)} · ${esc(check.result)}</b><p class="note">${esc(check.by)}</p>
+    ${check.comments && `<p>${esc(check.comments)}</p>`}${words('bad') && `<p><b>Problem:</b> ${esc(words('bad'))}</p>`}${words('ok') && `<p class="note">OK: ${esc(words('ok'))}</p>`}
+    ${check.photo && picture(check.photo, 200, 'class="th" loading="lazy" alt="Photo from the check"')}</div>`;
+}
+
+function showGate(id, from) {
+  const g = gate(id), t = g && trail(g.trail);
+  if (!g) { sheet.close(); return; }
+  showSheet(g.name, html`
+    ${g.photo && `<figure class="hero">${picture(g.photo, 1000, `alt="Photo of ${esc(g.name)}"`)}<p>📷 Tap to enlarge.</p></figure>`}
+    <div class="card"><p class="cap">Key</p><p style="margin:0">${g.keys ? '🔑 <b>' + esc(g.keys) + '</b>' : 'Not recorded yet.'}</p>${g.notes && `<p style="margin:6px 0 0">${esc(g.notes)}</p>`}</div>
+    <div class="row">${directions(g.lat, g.lon, 'Directions')}${t && `<button data-open="${t.id}">${esc(t.name)} trail</button>`}${role === 'exec' && `<button data-a="editGate" data-x="${g.id}">Edit</button><button data-a="askRemove" data-x="${g.id}">Remove</button>`}</div>`,
+  { view: 'gate', id: g.id }, from);
+}
+
+// Photos, for a check or a gate
+
+const uploadButton = (id, extra, text) => `<label class="chip" style="display:inline-flex;width:auto" tabindex="0" role="button">${text}<input type="file" accept="image/*"${extra} id="${id}" data-pick="1" hidden></label>`;
+const photoButtons = () => html`<div class="row">${uploadButton('c-photo', ' capture="environment"', '📷 Take a photo')}${uploadButton('c-photo2', '', '🖼️ Choose from photos')}</div><div id="c-phv">${photo && photoPreview()}</div>`;
+const photoPreview = () => `<img class="th" src="${esc(TH.photoSrc(photo, 200))}" data-photo="${esc(photo)}" onerror="thPhotoFallback(this)" tabindex="0" role="button" alt="Photo to attach"><button type="button" data-a="phRemove" class="small">Remove photo</button>`;
+async function choosePhoto(input) {
+  const file = input.files[0], form = input.form;
+  if (!file) return;
+  try {
+    const small = await Hub.shrinkPhoto(file, LIVE ? 1000 : 500);
+    if (!form.isConnected) return;
+    photo = small;
+    byId('c-phv').innerHTML = photoPreview();
+  } catch (e) { toast('That photo couldn\'t be read. Try another.'); }
+  input.value = ''; // so the same photo can be chosen again
+}
+/** Sends the form's photo and returns its saved name, or null if it couldn't be sent. */
+async function sendPhoto(form, name) {
+  if (!LIVE || !photo.startsWith('data:')) return photo;
+  const button = form.querySelector('[type=submit]');
+  button.disabled = true;
+  toast('Uploading the photo…');
+  try { return await TH.uploadPhoto(photo, name); } catch (e) {
+    button.disabled = false;
+    toast('The photo didn\'t upload. Remove it or try again.');
+    return null;
+  }
+}
+
+// Recording a check
+
+const radios = (name, list) => list.map(([value, text, checked]) => `<label><input type="radio" name="${name}" value="${esc(value)}"${checked ? ' checked' : ''}> ${text}</label>`).join('');
+function showCheckForm(id) {
+  const t = trail(id);
+  photo = '';
+  showSheet('Check ' + t.name, html`
+    <form id="f-check"><div class="row"><div style="flex:1 1 150px"><label for="c-date">Date</label><input id="c-date" type="date" value="${today()}" max="${today()}" required></div>
+    <div style="flex:2 1 220px"><label for="c-by">Checked by</label><input id="c-by" value="${esc(me())}" list="dl-names" placeholder="Names" required></div></div>
+    <span class="lab">What did you find?</span>
+    ${SETTINGS.items.map(i => `<div class="it" role="radiogroup" aria-label="${esc(i.text)}"><span class="sp">${esc(i.text)}</span><span class="seg">${radios('i-' + i.id, [['ok', 'OK'], ['bad', 'Problem'], ['', 'Not checked', true]])}</span></div>`)}
+    <span class="lab" id="l-result">Can trucks use it?</span><div class="seg" role="radiogroup" aria-labelledby="l-result">${radios('c-result', SETTINGS.results.map(r => [r, dot(RESULT_COLOUR[r]) + r]))}</div>
+    <p class="note" id="c-hint" style="margin:6px 0 0"></p>
+    <label for="c-com">Comments</label><textarea id="c-com" rows="3" placeholder="What is wrong, and where along the trail? Needed for problems or closed."></textarea>
+    <span class="lab">Photo (optional)</span>${photoButtons()}
+    <div class="row" style="margin-top:16px"><button type="button" data-a="backTrail" data-x="${t.id}">Cancel</button><span class="sp"></span><button class="p" type="submit">Save check</button></div>
+    <datalist id="dl-names">${memberNames().map(n => `<option value="${esc(n)}">`)}</datalist></form>`,
+  { view: 'check', id: t.id });
+}
+const chosen = name => (document.querySelector(`[name="${name}"]:checked`) || {}).value || '';
+const itemsFound = () => Object.fromEntries(SETTINGS.items.map(i => [i.id, chosen('i-' + i.id)]).filter(([, value]) => value));
+const foundProblem = () => Object.values(itemsFound()).includes('bad');
+function showHint() {
+  const result = chosen('c-result');
+  byId('c-hint').textContent = foundProblem() && result === 'Open' ? 'You marked a problem, so choose Open with problems or Closed.' : result && result !== 'Open' ? 'Describe the problem under Comments.' : '';
+}
+async function saveCheck(form) {
+  const id = open.id, result = chosen('c-result'), items = itemsFound(), comments = byId('c-com').value.trim(), by = byId('c-by').value.trim(), date = byId('c-date').value || today();
+  if (!by) { toast('Add who did the check'); return; }
+  if (!result) { toast('Choose Open, Open with problems or Closed'); return; }
+  if (foundProblem() && result === 'Open') { toast('You marked a problem, so choose Open with problems or Closed'); return; }
+  if (result !== 'Open' && !comments) { toast('Describe the problem under Comments'); byId('c-com').focus(); return; }
+  const sent = await sendPhoto(form, id + ' ' + date);
+  if (sent === null) return;
+  me(by.split(',')[0].trim());
+  db.checks.push({ id: Hub.newId(), trail: id, date, by, result, items, comments, photo: sent });
+  if (form.isConnected) showTrail(id); // unless someone has moved on meanwhile
+  changed();
+  toast(trail(id).name + ' saved: ' + result);
+}
+
+// Trails and gates (executives)
+
+const keyField = value => html`<label for="k-keys">Which key opens it?</label><input id="k-keys" value="${esc(value)}" placeholder="The key's name, such as National Parks key"><p class="note" style="margin:4px 0 0">Never write a padlock code here.</p>`;
+function keysTyped() {
+  const keys = byId('k-keys').value.trim();
+  if (!looksLikeCode(keys)) return keys;
+  toast('That looks like a padlock code. Only write the key\'s name.');
+  byId('k-keys').focus();
+  return null;
+}
+
+function showTrailForm(id) {
+  const t = trail(id);
+  showSheet('Edit ' + t.name, html`
+    <form id="f-trail"><label for="t-name">Name</label><input id="t-name" required value="${esc(t.name)}">
+    <div class="row"><div style="flex:1 1 150px"><label for="t-type">Type</label><select id="t-type">${SETTINGS.types.map(x => option(x, TYPES[x].plural, t.type))}</select></div>
+    <div style="flex:1 1 150px"><label for="t-cat">Category</label><select id="t-cat">${option('', 'Not known', t.cat)}${SETTINGS.categories.map(x => option(x, 'Category ' + x, t.cat))}</select></div></div>
+    <label for="t-manager">Land manager</label><input id="t-manager" value="${esc(t.manager)}">${keyField(t.keys)}
+    <label for="t-notes">Notes</label><textarea id="t-notes" rows="3" placeholder="e.g. Tight turn halfway along">${esc(t.notes)}</textarea><p class="note" style="margin:4px 0 0">All members can see these notes.</p>
+    <div class="row" style="margin-top:16px"><button type="button" data-a="backTrail" data-x="${t.id}">Cancel</button><span class="sp"></span><button class="p" type="submit">Save</button></div></form>`,
+  { view: 'editTrail', id });
+}
+function saveTrail() {
+  const id = open.id, keys = keysTyped(), text = field => byId(field).value.trim();
+  if (keys === null) return;
+  if (!text('t-name')) { toast('Give the trail a name'); return; }
+  let row = db.trails.find(t => t.id === id);
+  if (!row) db.trails.push(row = { id });
+  Object.assign(row, { name: text('t-name'), type: text('t-type'), cat: text('t-cat'), manager: text('t-manager'), keys, notes: text('t-notes') });
+  workOut();
+  showTrail(id);
+  changed();
+  toast(row.name + ' saved');
+}
+
+function showGateForm(id, trailId) {
+  const g = id ? gate(id) : { trail: trailId || '', name: '', lat: '', lon: '', keys: '', notes: '', photo: '' };
+  photo = g.photo || '';
+  showSheet(id ? 'Edit ' + g.name : 'Add a gate', html`
+    <form id="f-gate"><label for="g-trail">Trail</label><select id="g-trail" required>${option('', 'Choose a trail', g.trail)}${trails.map(t => option(t.id, t.name, g.trail))}</select>
+    <label for="g-name">Name</label><input id="g-name" required value="${esc(g.name)}" placeholder="e.g. Cooyong Road gate">
+    <div class="row"><div style="flex:1"><label for="g-lat">Latitude</label><input id="g-lat" inputmode="decimal" required value="${g.lat}"></div><div style="flex:1"><label for="g-lon">Longitude</label><input id="g-lon" inputmode="decimal" required value="${g.lon}"></div></div>
+    <p class="row"><button type="button" data-a="hereG">◎ Use my current location</button><button type="button" data-a="startG">Use the start of the trail</button></p>${keyField(g.keys)}
+    <label for="g-notes">Notes</label><textarea id="g-notes" rows="2" placeholder="e.g. Chain wraps around twice">${esc(g.notes)}</textarea>
+    <span class="lab">Photo</span><p class="note" style="margin:0 0 6px">Show the whole gate. Keep padlock codes and numbers stamped on keys out of the picture.</p>${photoButtons()}
+    <div class="row" style="margin-top:16px"><button type="button" data-a="backGate" data-x="${id || ''}" data-t="${esc(g.trail)}">Cancel</button><span class="sp"></span><button class="p" type="submit">Save</button></div></form>`,
+  { view: 'editGate', id: id || null });
+}
+async function saveGate(form) {
+  const id = open.id, text = field => byId(field).value.trim(), lat = Number(text('g-lat')), lon = Number(text('g-lon')), keys = keysTyped();
+  if (keys === null) return;
+  const next = { trail: text('g-trail'), name: text('g-name'), lat, lon, keys, notes: text('g-notes') };
+  if (!next.trail || !next.name) { toast('Choose the trail and name the gate'); return; }
+  if (!(lat < -33 && lat > -34.5 && lon > 150 && lon < 152)) { toast('Those coordinates aren\'t near Terrey Hills'); return; }
+  const sent = await sendPhoto(form, 'gate ' + next.name);
+  if (sent === null) return;
+  let g = id && gate(id);
+  if (!g) db.gates.push(g = { id: Hub.newId() });
+  Object.assign(g, next, { photo: sent });
+  if (form.isConnected) showGate(g.id);
+  changed();
+  toast(g.name + ' saved');
+}
+function askRemoveGate(id) {
+  const g = gate(id);
+  showSheet('Remove ' + g.name + '?', html`<p style="margin-top:0">The gate, its key and its photo come off the map and the list. This can't be undone.</p>
+    <div class="row"><button data-a="backGate" data-x="${g.id}">Keep it</button><span class="sp"></span><button class="p" data-a="removeGate" data-x="${g.id}">Remove</button></div>`, { view: 'remove', id: g.id });
+}
+
+// ── What the buttons do: data-a names the action and data-x says which one ──
+
+const ACTIONS = {
+  layer() {
+    const aerial = map.hasLayer(streetMap);
+    (aerial ? streetMap : aerialMap).remove();
+    (aerial ? aerialMap : streetMap).addTo(map);
+    byId('m-layer').textContent = aerial ? 'Street map' : 'Aerial';
+  },
+  colours() {
+    ui.colours = ui.colours === 'type' ? 'condition' : 'type';
+    ui.hidden = {};
+    byId('m-colours').textContent = ui.colours === 'type' ? 'Show condition' : 'Show type';
+    drawMap();
+  },
+  myPlace: () => locate(p => map.setView([p.lat, p.lon], 17)),
+  onMap(x) {
+    sheet.close();
+    ui.hidden = {};
+    goTo('map');
+    map.fitBounds(L.latLngBounds(trail(x).lines.flat()), { padding: [40, 40], maxZoom: 17 });
+  },
+  checkForm: showCheckForm,
+  editTrail: showTrailForm,
+  backTrail: x => showTrail(x),
+  addGate: x => showGateForm(null, x),
+  editGate: x => showGateForm(Number(x)),
+  backGate(x, button) { if (x) showGate(x); else if (button.dataset.t) showTrail(button.dataset.t); else sheet.close(); },
+  askRemove: askRemoveGate,
+  removeGate(x) {
+    db.gates = db.gates.filter(g => g.id !== Number(x));
+    sheet.close();
+    changed();
+    toast('Gate removed');
+  },
+  hereG: () => locate(p => {
+    if (!byId('g-lat')) return;
+    setPlace(p.lat, p.lon);
+    toast('Location set (accurate to about ' + Math.round(p.acc) + ' m)');
+  }),
+  startG() {
+    const t = trail(byId('g-trail').value);
+    if (!t) { toast('Choose the trail first'); return; }
+    setPlace(...(t.start || t.lines[0][0]));
+    toast('Set to one end of the trail. Check it on the map after saving.');
+  },
+  phRemove() { photo = ''; byId('c-phv').innerHTML = ''; }
+};
+function setPlace(lat, lon) { byId('g-lat').value = lat.toFixed(6); byId('g-lon').value = lon.toFixed(6); }
+function goTo(tab) {
+  ui.tab = tab;
+  window.history.replaceState(null, '', '#' + tab);
+  render();
+  scrollTo(0, 0);
+}
+
+// The full-size photo
+const zoom = Hub.dialog(byId('zoom'));
+function showPhoto(small) {
+  byId('zoom').innerHTML = `<img src="${esc(TH.photoSrc(small.dataset.photo))}" onerror="thPhotoFallback(this)" alt="Photo, full size" tabindex="0">`;
+  zoom.open(small, byId('zoom').firstChild);
+}
+
+document.addEventListener('click', e => {
+  const on = selector => e.target.closest(selector);
+  if (on('#zoom')) { zoom.close(); return; }
+  if (e.target.id === 's-close' || e.target.id === 'sheet') { sheet.close(); return; }
+  if (e.target.dataset.photo) { showPhoto(e.target); return; }
+  if (on('[data-tab]')) { goTo(on('[data-tab]').dataset.tab); return; }
+  if (on('[data-leg]')) { const group = on('[data-leg]').dataset.leg; ui.hidden[group] = !ui.hidden[group]; drawMap(); return; }
+  if (on('[data-open]')) { showTrail(on('[data-open]').dataset.open, on('[data-open]')); return; }
+  if (on('[data-gate]')) { showGate(on('[data-gate]').dataset.gate, on('[data-gate]')); return; }
+  if (on('[data-a]')) ACTIONS[on('[data-a]').dataset.a](on('[data-a]').dataset.x, on('[data-a]'));
+});
+document.addEventListener('keydown', e => {
+  // Rows and pictures that work like buttons
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]:not(button),tr.click,#zoom img')) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'f-check') saveCheck(e.target);
+  if (e.target.id === 'f-trail') saveTrail();
+  if (e.target.id === 'f-gate') saveGate(e.target);
+});
+document.addEventListener('input', e => { if (e.target.id === 'f-q') { ui.search = e.target.value; render(); } });
+document.addEventListener('change', e => {
+  const { id, name, value, dataset } = e.target;
+  if (id === 'f-type') { ui.type = value; render(); }
+  if (/^(c-result|i-\w+)$/.test(name)) showHint();
+  if (dataset.pick) choosePhoto(e.target);
+});
+
+// ── Live: the brigade's Google Sheet ────────────────────────────────────────
+
+function fromSheet(data) {
+  db = { trails: data.Trails || [], gates: (data.TrailGates || []).map(g => ({ ...g, lat: Number(g.lat), lon: Number(g.lon) })), checks: data.TrailChecks || [], members: data.Members || [] };
+}
+const toSheet = () => ({ Trails: db.trails, TrailGates: db.gates, TrailChecks: db.checks });
+
+async function startLive() {
+  byId('main').style.display = 'block';
+  byId('main').innerHTML = '<p style="padding:20px">Loading the fire trails…</p>';
+  if (!TH.code()) await TH.askCode({ text: 'Type the brigade access code. This device remembers it.' });
+  store = TH.store({
+    tables: ['Members', 'Trails', 'TrailGates', 'TrailChecks'], read: toSheet, write: fromSheet, after: info => { role = info.role; render(); }, interval: 30000,
+    writable: r => r === 'exec' ? ['Trails', 'TrailGates', 'TrailChecks'] : ['TrailChecks'],
+    onRejected: (rejected, problems) => toast(problems && problems[0] && !/executive access code/.test(problems[0].why) ? 'Not saved: ' + problems[0].why : 'Some changes weren\'t allowed for this access code'),
+    onAuth: () => location.reload()
+  });
+  try { await store.start(); } catch (e) {
+    if (e.auth) { TH.signOut(); location.reload(); return; }
+    byId('main').innerHTML = '<div class="card" style="margin:20px"><b>Can\'t reach the brigade sheet.</b><p>Check the internet connection, then reload the page.</p></div>';
+  }
+}
+
+// ── Demo: made-up checks, gates and keys, kept on this device ───────────────
+
+const DEMO_NAMES = ['Alex Morgan', 'Casey Nguyen', 'Jordan Lee', 'Priya Nair', 'Sam Ortiz']; // invented
+function samples() {
+  const start = id => window.TH_TRAILS.find(t => t.id === id).start, day = n => Hub.addDays(today(), -n);
+  const allOk = Object.fromEntries(SETTINGS.items.map(i => [i.id, 'ok']));
+  const check = (id, trailId, daysAgo, result, comments = '', bad = []) => ({ id, trail: trailId, date: day(daysAgo), by: DEMO_NAMES[id % 5], result, items: { ...allOk, ...Object.fromEntries(bad.map(b => [b, 'bad'])) }, comments, photo: '' });
+  const sampleGate = (id, trailId, name, keys) => ({ id, trail: trailId, name, lat: start(trailId)[0], lon: start(trailId)[1], keys, notes: 'Made-up sample.', photo: '' });
+  return {
+    trails: [],
+    gates: [sampleGate(1, 'cooyong-neverfail', 'Sample gate, Cooyong Road', 'Sample key A'), sampleGate(2, 'ryland', 'Sample gate, Mona Vale Road', 'Sample key A'), sampleGate(3, 'smith-creek-west', 'Sample gate, Booligal Road', 'Sample key B')],
+    checks: [check(11, 'ryland', 20, 'Open'), check(12, 'perimeter', 35, 'Open'), check(13, 'cooyong-neverfail', 12, 'Open with problems', 'Made-up sample: branch across half the trail, a light tanker can get past.', ['clear']),
+      check(14, 'smith-creek-west', 50, 'Closed', 'Made-up sample: washout, no way around.', ['width', 'surface']), check(15, 'short', 400, 'Open')]
+  };
+}
+function startDemo() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {}
+  Object.assign(db, saved || samples(), { members: DEMO_NAMES.map(name => ({ name })) });
+  if (!saved) save();
+  render();
+}
+
+const linkedTab = location.hash.slice(1);
+if (TABS.some(([id]) => id === linkedTab)) ui.tab = linkedTab;
+if (LIVE) startLive(); else startDemo();
+}
+</script>
+</body>
+</html>

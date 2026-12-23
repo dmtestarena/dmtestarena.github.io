@@ -14,8 +14,8 @@
 'use strict';
 
 const FILES = [
-  'index.html', 'hub.html', 'checks.html', 'hydrants.html', 'calendar.html', 'weather.html', 'new-member.html',
-  'config.js', 'api.js', 'shared.js', 'shared.css', 'brigade-settings.js', 'calendar-upload.js', 'hydrants-data.js',
+  'index.html', 'hub.html', 'checks.html', 'hydrants.html', 'trails.html', 'calendar.html', 'weather.html', 'new-member.html',
+  'config.js', 'api.js', 'shared.js', 'shared.css', 'brigade-settings.js', 'calendar-upload.js', 'hydrants-data.js', 'trails-data.js',
   'leaflet.js', 'leaflet.css', 'logo.webp'
 ];
 // Caches are shared by every site on the same github.io address, so these names say whose they are.

@@ -415,8 +415,6 @@ views.profile = () => {
   const me = member(ui.me);
   const skillGroup = group => html`<h3 style="margin:12px 0 6px;font-size:18px">${group.group}</h3><div>
     ${group.list.filter(s => me.skills.includes(s)).map(s => `<span class="tag r">${esc(s)}</span>`).join('') || '<span class="small mute">None recorded</span>'}</div>`;
-  // The backend tells members only whether an emergency contact is saved, never what it is.
-  const contactSaved = !isExecRole() && (me.hasEmergency || me.emergency);
   return html`${memberHeading()}
     <div class="g2">
       <div class="card"><h2>My qualifications</h2><p class="note">Only executives can change these. Ask the Captain or a Deputy if something is missing.</p>
@@ -425,11 +423,9 @@ views.profile = () => {
       <div class="card"><h2>My contact details</h2><form id="f-me">
         <label for="me-email">Email</label><input id="me-email" value="${esc(me.email)}" disabled>
         <label for="me-phone">Phone</label><input id="me-phone" value="${esc(me.phone)}" inputmode="tel">
-        <label for="me-emerg">Emergency contact</label><input id="me-emerg" value="${isExecRole() ? esc(me.emergency) : ''}" placeholder="Name and phone number"${contactSaved && ' aria-describedby="me-emerg-saved"'}>
-        ${contactSaved && '<p class="note" id="me-emerg-saved">Saved. Only the executive can see it.</p>'}
         <div class="row" style="margin-top:14px"><button class="p" type="submit">Save my details</button></div></form>
         <p class="note">Only Personnel can change your email.</p>
-        ${LIVE && '<p class="note">Your emergency contact is kept private: after you save it, only the executive can see it.</p><button class="s" data-a="forget">Forget the access code on this device</button>'}
+        ${LIVE && '<button class="s" data-a="forget">Forget the access code on this device</button>'}
       </div>
     </div>`;
 };
@@ -853,9 +849,9 @@ const actions = {
     popup.close();
     if (!m) { toast(GONE); return; }
     // Keep their whole record, in case they come back.
-    const { name, role: position, email, status, access, skills, phone, emergency, joined, onboard } = m;
+    const { name, role: position, email, status, access, skills, phone, joined, onboard } = m;
     db.members = db.members.filter(x => x !== m);
-    db.archived.unshift({ id: m.id, name, role: position, email, status, access, skills, phone, emergency, joined, onboard, left: today(), offboard: Object.fromEntries(BRIGADE.LEAVING_TEAMS.map(t => [t.id, ''])) });
+    db.archived.unshift({ id: m.id, name, role: position, email, status, access, skills, phone, joined, onboard, left: today(), offboard: Object.fromEntries(BRIGADE.LEAVING_TEAMS.map(t => [t.id, ''])) });
     BRIGADE.LEAVING_TEAMS.forEach(t => addEmail(emails[t.id], 'Member departure: ' + name, 'Hi ' + t.name + ',\n\n' + name + ' (ID ' + m.id + ') has left the brigade. Please remove their access and update records, then tap Mark done in the hub.'));
     addEmail(emails.dc + ', ' + emails.training, 'FYI: member departure, ' + name, 'No action needed. ' + name + ' (ID ' + m.id + ') has left the brigade.');
     ui.tab = 'joining';
@@ -1031,15 +1027,15 @@ const typed = id => byId(id).value.trim();
 
 const forms = {
   'f-me'() {
-    takeEdits(member(ui.me), { phone: 'me-phone', emergency: 'me-emerg' });
-    byId('f-me').reset(); // the boxes then fill from the saved record, which hides a member's emergency contact
+    takeEdits(member(ui.me), { phone: 'me-phone' });
+    byId('f-me').reset(); // the box then fills from the saved record
     saveAndRender(); toast('Your details are saved');
   },
   'f-on'() {
     const first = typed('on-first'), name = first + ' ' + typed('on-last'), email = typed('on-email'), phone = typed('on-phone'), emails = db.settings.emails;
     // A best guess. The backend has the final say, and corrects the emails too.
     const id = Math.max(0, ...db.members.concat(db.archived).map(m => Number(m.id) || 0)) + 1;
-    db.members.push({ id, name, role: '', access: 'Member', skills: [], status: 'Recruit', email, phone, emergency: '', joined: today(), onboard: noTeamsDone() });
+    db.members.push({ id, name, role: '', access: 'Member', skills: [], status: 'Recruit', email, phone, joined: today(), onboard: noTeamsDone() });
     BRIGADE.JOINING_TEAMS.forEach(t => addEmail(emails[t.id], 'New member: ' + name, 'Hi ' + t.name + ',\n\nA new member has joined and needs your part of the setup.\n\nName: ' + name + '\nEmail: ' + email + '\nPhone: ' + (phone || 'not given') + '\nMember ID: ' + id + '\n\nTap Mark done in the hub when it\'s finished.'));
     addEmail(email, 'Welcome to Terrey Hills Brigade, ' + first, 'Hi ' + first + ',\n\nWelcome to Terrey Hills Brigade. Your membership is registered and our Training, Social Media, Office 365 and Personnel teams will be in touch over the coming days.');
     popup.close(); ui.tab = 'joining';
@@ -1257,7 +1253,7 @@ function sampleBrigade() {
   const members = people.map(([name, position, access, skills], i) => {
     const recruit = i >= FIRST_RECRUIT, first = i === FIRST_RECRUIT, team = n => first ? daysAgo(n) : '';
     return { id: i + 1, name, role: position, access, skills, status: recruit ? 'Recruit' : 'Active',
-      email: name.split(' ')[0].toLowerCase() + '@example.com', phone: '0400 555 ' + pad(10 + i) + '0', emergency: '',
+      email: name.split(' ')[0].toLowerCase() + '@example.com', phone: '0400 555 ' + pad(10 + i) + '0',
       joined: daysAgo(recruit ? (first ? 11 : 3) : 400 + i * 97),
       onboard: recruit ? { training: team(9), social: team(8), o365: '', personnel: team(10) } : null };
   });

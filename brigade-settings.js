@@ -162,6 +162,25 @@ window.TH_BRIGADE = {
     flow: ['Good', 'Poor', 'No water', 'Not tested'] // (Also in Code.gs)
   },
 
+  // ── Fire trails ───────────────────────────────────────────────────────────
+
+  TRAILS: {
+    checkEveryMonths: 12, // the RFS standards ask for a check before every fire season, and after severe weather
+    types: ['Strategic', 'Tactical', 'Track/other', 'Not listed'], // (Also in Code.gs)
+    categories: ['1', '7', '9'],                                   // (Also in Code.gs)
+    results: ['Open', 'Open with problems', 'Closed'],             // (Also in Code.gs)
+    items: [                                                       // (ids also in Code.gs)
+      { id: 'width', text: 'Wide enough, no slips or washouts' },
+      { id: 'clear', text: 'No fallen trees or low branches' },
+      { id: 'surface', text: 'Surface firm, no deep ruts' },
+      { id: 'drains', text: 'Drains and cross banks working' },
+      { id: 'crossings', text: 'Creek crossings and culverts sound' },
+      { id: 'turning', text: 'Passing and turning areas clear' },
+      { id: 'signs', text: 'Signs there and readable' },
+      { id: 'gates', text: 'Gates and locks working' }
+    ]
+  },
+
   // ── Contacts on the New Member page ───────────────────────────────────────
 
   CONTACTS: [
@@ -175,7 +194,10 @@ window.TH_BRIGADE = {
 
   // ── Truck checklists ──────────────────────────────────────────────────────
 
-  /* One checklist per truck, by its checkId. Each item is [id, wording].
+  /* The checklists a new hub starts with. Equipment officers and executives change them on the truck
+     checks page (Weekly, then Edit the checklists). Once a truck's list has been changed there, it is kept
+     in the Sheet's Checklists tab, and changing its items here does nothing.
+     One checklist per truck, by its checkId. Each item is [id, wording].
      A saved check remembers each item by its id, so:
      - to reword an item, change the wording and leave the id;
      - to add one, put it where you like with an id that list has never used, such as 'n1';
