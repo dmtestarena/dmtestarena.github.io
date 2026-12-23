@@ -38,7 +38,7 @@
 
   /**
    * Makes a box match new HTML by changing only what is different. What someone is typing, the
-   * keyboard position and the scrolling stay as they are.
+   * keyboard position, the scrolling and any sections someone opened stay as they are.
    * Things in a list are recognised by id, data-key, or data-a with data-x.
    */
   function update(box, markup) {
@@ -67,7 +67,10 @@
   }
   function matchNode(old, next) {
     if (old.nodeType !== Node.ELEMENT_NODE) { if (old.data !== next.data) old.data = next.data; return; }
+    // The same photo, already fetched another way because Drive wouldn't show it: see thPhotoFallback in api.js
+    if (old.dataset.fb && old.dataset.photo && old.dataset.photo === next.dataset.photo) return;
     const isField = /^(INPUT|SELECT|TEXTAREA)$/.test(old.nodeName), keep = isField && isEdited(old);
+    if (old.nodeName === 'DETAILS') next.open = old.open;
     [...old.attributes].forEach(a => { if (!next.hasAttribute(a.name)) old.removeAttribute(a.name); });
     [...next.attributes].forEach(a => { if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value); });
     matchChildren(old, next);

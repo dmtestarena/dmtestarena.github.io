@@ -5,8 +5,8 @@
 
    BEFORE CHANGING ANYTHING
    - Keep the quotes and commas. For an apostrophe inside quotes, type \' as in driver\'s.
-   - Until the rewrite is finished, checks.html and hydrants.html still use lists of their own,
-     so a change here shows only in the hub and on the New Member page. A test checks they match.
+   - Until the rewrite is finished, hydrants.html still uses lists of its own, so a change to the
+     hydrant lists here doesn't show there. A test checks they match.
    - Never change an "id". Saved records point to it. Changing the wording beside an id is fine.
    - Activities, roles, skills and event types have no id: records keep the words themselves, so
      renaming one does not rename it in older records.
