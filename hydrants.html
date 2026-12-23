@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a1a1a">
 <title>Terrey Hills Hydrants</title>
-<meta name="claude:search" content="Fire brigade hydrant tool: a colour-coded map of street hydrants, a hydrants-near-me list, a register table, a faults list for reporting to the water authority, and crew outing records for the duty crew sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Serif+4:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="leaflet.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4efe5,#15120e);--card:light-dark(#fff,#211d18);--ink:light-dark(#1a1a1a,#f3ede2);--mute:light-dark(#5b554c,#b6ad9f);
---line:light-dark(#e6d3a2,#463b2b);--red:#b8282e;--gold:#c2a24f;--in:light-dark(#fdf8f0,#2a251e);--ok:#2e7d32;--info:light-dark(#e8f1fb,#1c2a3a);--infoi:light-dark(#1d4f8c,#a9c8ee);
---s-green:#2e7d32;--s-yellow:#e2b100;--s-grey:#8a8a8a;--s-orange:#e06b1f;--s-red:#b8282e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}html,body{margin:0}
+:root{--ok:#2e7d32;--info:light-dark(#e8f1fb,#1c2a3a);--infoi:light-dark(#1d4f8c,#a9c8ee);
+/* A hydrant's condition, on the map and in lists */
+--s-green:#1fd655;--s-yellow:#ffe014;--s-grey:#c8c8c8;--s-orange:#ff8a00;--s-red:#ff1f3d}
+#toast{z-index:3000}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 header{background:#1a1a1a;color:#fff;border-bottom:4px solid var(--red);position:sticky;top:0;z-index:1001}
 .hd{max-width:1100px;margin:auto;padding:10px max(14px,3vw);display:flex;gap:12px;align-items:center}
-.badge{width:42px;height:42px;flex:none;display:block}.badge img{width:100%;height:100%;border-radius:50%;display:block}
-.bt{flex:1}.bt b{display:block;font:600 21px/1.1 "Source Serif 4",Georgia,serif}.bt span{font:500 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.badge{width:42px;height:42px;flex:none;display:block}
+.badge img{width:100%;height:100%;border-radius:50%;display:block}
+.bt{flex:1}
+.bt b{display:block;font:600 21px/1.1 "Source Serif 4",Georgia,serif}
+.bt span{font:500 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .hub{color:#fff;text-decoration:none;border:1px solid #555;border-radius:10px;padding:8px 12px;font:600 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 nav{background:#1a1a1a;border-bottom:1px solid #333;position:sticky;top:66px;z-index:1000}
 nav div{max-width:1100px;margin:auto;display:flex;overflow-x:auto}
@@ -36,7 +38,11 @@ main{max-width:1100px;margin:auto;padding:14px max(14px,3vw) 40px}
 .legend button.off{opacity:.4;text-decoration:line-through}
 .legend b{margin-left:auto;padding-left:10px}
 .dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none;border:2px solid #1a1a1a}
-.green{background:var(--s-green)}.yellow{background:var(--s-yellow)}.grey{background:var(--s-grey)}.orange{background:var(--s-orange)}.red{background:var(--s-red)}
+.green{background:var(--s-green)}
+.yellow{background:var(--s-yellow)}
+.grey{background:var(--s-grey)}
+.orange{background:var(--s-orange)}
+.red{background:var(--s-red)}
 .pill{display:inline-flex;align-items:center;gap:6px;font:600 13px Inter,sans-serif;border-radius:20px;padding:3px 10px 3px 6px;background:var(--in);border:1px solid var(--line);white-space:nowrap}
 .card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:14px;padding:14px 16px;margin-bottom:14px}
 .cap{font:700 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin:0 0 8px}
@@ -48,15 +54,19 @@ label,.lab{display:block;font:700 12px Inter,sans-serif;letter-spacing:.12em;tex
 select,input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
 button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;font-weight:600;cursor:pointer}
 button.p{background:var(--red);border-color:var(--red);color:#fff}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{flex:1}
-.li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.li:last-child{border-bottom:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
 .li small{color:var(--mute);display:block}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{position:sticky;top:0;background:var(--in);text-align:left;font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-tr.click{cursor:pointer}tr.click:hover td{background:var(--in)}
-.yes{color:var(--ok);font-weight:700}.no{color:var(--mute)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--in)}
+.yes{color:var(--ok);font-weight:700}
+.no{color:var(--mute)}
 .filters{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;margin-bottom:10px;align-items:end}
 .filters label{margin-top:0}
 .counts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -70,349 +80,727 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--in)}
 #sheet{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}
 .pane{background:var(--bg);width:100%;max-width:680px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;border-top:6px solid var(--red)}
-@media(min-width:700px){#sheet{align-items:center}.pane{border-radius:18px}}
+@media(min-width:700px){
+#sheet{align-items:center}
+.pane{border-radius:18px}}
 .ph{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);z-index:2}
 .ph h2{margin:0;flex:1}
 .pb{padding:14px 16px 24px}
 .hist{border-left:4px solid var(--line);padding:6px 0 6px 12px;margin:8px 0}
-.hist b{font-size:15px}.hist p{margin:2px 0;font-size:14px}
-
-.hero{margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.hero img{display:block;width:100%;max-height:300px;object-fit:cover;cursor:zoom-in;background:var(--in)}.hero p{margin:0;padding:8px 12px;font-size:14px;color:var(--mute)}
-.zoom{position:fixed;inset:0;background:#000e;z-index:4000;display:grid;place-items:center;padding:16px;cursor:zoom-out}.zoom img{max-width:100%;max-height:100%;border-radius:8px}
+.hist b{font-size:15px}
+.hist p{margin:2px 0;font-size:14px}
+.hero{margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hero img{display:block;width:100%;max-height:300px;object-fit:cover;cursor:zoom-in;background:var(--in)}
+.hero p{margin:0;padding:8px 12px;font-size:14px;color:var(--mute)}
+.zoom{display:none}
+.zoom.on{position:fixed;inset:0;background:#000e;z-index:4000;display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;border-radius:8px}
 img.th{cursor:zoom-in;width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;margin-top:6px}
 .near{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left;cursor:pointer;font-weight:400}
 .near .dist{font:700 20px Oswald,sans-serif;min-width:70px;text-align:right}
 .demo{background:light-dark(#fff3e0,#3a2a12);color:light-dark(#7a4a00,#f3c98b);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:12px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1a1a1a;color:#fff;border-left:4px solid var(--red);padding:12px 18px;border-radius:10px;font-weight:600;display:none;z-index:3000;max-width:90vw}
 .leaflet-container{font:14px Inter,system-ui,sans-serif}
 .tickmk{color:#fff;font:700 11px/14px Inter,sans-serif;text-align:center;text-shadow:0 0 2px #000}
 .me-dot{background:#1d6fe0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #1d6fe066}
-@media(max-width:640px){.filters{grid-template-columns:1fr 1fr}.filters .q{grid-column:1/-1}.hide-s{display:none}}
+@media(max-width:640px){
+.filters{grid-template-columns:1fr 1fr}
+.filters .q{grid-column:1/-1}
+.hide-s{display:none}}
 footer{text-align:center;font-size:12px;color:var(--mute);padding:0 0 30px}
 </style>
 </head>
 <body>
-<script src="config.js"></script>
-<script src="api.js"></script>
-<script src="hydrants-data.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<header><div class="hd"><a class="badge" href="index.html" title="Operations Hub"><img src="data:image/webp;base64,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" alt="Terrey Hills Brigade logo"></a>
+<header><div class="hd"><a class="badge" href="index.html" title="Operations Hub"><img src="logo.webp" alt="Terrey Hills Brigade logo"></a>
 <div class="bt"><b>Terrey Hills RFB</b><span>Hydrants</span></div><a class="hub" href="index.html">⌂ Ops Hub</a></div></header>
-<nav><div id="tabs"></div></nav>
+<nav aria-label="Hydrants"><div id="tabs"></div></nav>
 <div id="mapwrap"><div id="map" role="application" aria-label="Hydrant map"></div>
-  <div class="mapbar"><button id="m-layer">Aerial</button><button id="m-me">◎ My location</button></div>
+  <div class="mapbar"><button data-a="layer" id="m-layer">Aerial</button><button data-a="myPlace" id="m-me">◎ My location</button></div>
   <div class="legend" id="legend"></div></div>
 <main id="main"></main>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title"><div class="pane"><div class="ph"><h2 id="s-title"></h2><button id="s-close">Close</button></div><div class="pb" id="s-body"></div></div></div>
+<div id="zoom" class="zoom" role="dialog" aria-modal="true" aria-label="Photo, full size"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="shared.js"></script>
+<script src="brigade-settings.js"></script>
+<script src="hydrants-data.js"></script>
+<script src="leaflet.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id);
-const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',3000)};
-const pad=n=>String(n).padStart(2,'0');
-const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
-const today=()=>ymd(new Date());
-const fdate=s=>{if(!s)return '';const[y,m,d]=s.split('-').map(Number);return d+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y};
-const LIVE=!!(window.TH&&TH.live);
-const SEED=(window.TH_HYDRANTS||[]).map(r=>({id:r[0],street:r[1],num:r[2],corner:r[3],lat:r[4],lon:r[5],status:'Active',notes:'',reg2025:!!r[6],confirm:!!r[7]}));
-const ABBR={Road:'Rd',Avenue:'Ave',Crescent:'Cres',Place:'Pl',Close:'Cl',Circuit:'Cct',Drive:'Dr',Grove:'Gr',Street:'St'};
-const short=s=>String(s||'').split(' ').map(w=>ABBR[w]||w).join(' ');
-const where=h=>(h.num?h.num+' ':'')+short(h.street)+(h.corner?', cnr '+short(h.corner):'');
-const S={green:'Good',yellow:'Due soon',grey:'Overdue or never checked',orange:'Needs work',red:'Faulty'};
-const ORDER=['red','orange','grey','yellow','green'];
-const TASKS=[['located','Found the hydrant'],['cleared','Cleared around it'],['cleaned','Cleaned out inside'],['flushed','Flushed with standpipe'],['painted','Cover painted yellow'],['marked','Road marking done (blue cat\'s eye + H)']];
-const FLOW=['Good','Poor','No water','Not tested'];
-let db={hyd:[],checks:[],outings:[],settings:[],members:[]},role=LIVE?null:'exec',store=null,sheetOpen=null;
-let tab='map',filt={q:'',st:'',street:''},hidden={},nearPos=null,watchId=null;
+'use strict';
+const { byId, esc, html, ymd, hm } = Hub;
+const SETTINGS = window.TH_BRIGADE.HYDRANTS;
+const LIVE = window.TH && TH.live; // false: sample data kept on this device
+const toast = text => Hub.toast(text, 3000);
+const today = () => ymd();
 
-// ── Status ──────────────────────────────────────────────────
-const months=()=>{const r=db.settings.find(x=>x.id==='hydrant.months');const n=Number(r&&r.value);return n>0?n:24};
-const hyds=()=>db.hyd.length?db.hyd:SEED;
-const active=()=>hyds().filter(h=>h.status!=='Removed');
-const H=id=>hyds().find(h=>h.id===id);
-const byH=()=>{const m={};db.checks.forEach(c=>{(m[c.hid]=m[c.hid]||[]).push(c)});Object.values(m).forEach(a=>a.sort((x,y)=>(y.date||'').localeCompare(x.date||'')||y.id-x.id));return m};
-let CH={};
-const lastOf=h=>(CH[h.id]||[])[0];
-const lastGood=h=>(CH[h.id]||[]).find(c=>c.result==='Good');
-function addMonths(s,n){const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1+n,d);return ymd(t)}
-function status(h){
-  const c=lastOf(h);
-  if(!c)return{k:'grey',t:'Never checked',due:null};
-  const due=addMonths(c.date,months()),soon=addMonths(c.date,months()-3),t=today();
-  if(c.result==='Faulty')return{k:'red',t:c.reported?'Faulty, reported '+fdate(c.reported):'Faulty, not yet reported',due,c,rep:!!c.reported};
-  if(c.result==='Needs work')return{k:'orange',t:'Needs work',due,c};
-  if(t>=due)return{k:'grey',t:'Overdue since '+fdate(due),due,c};
-  if(t>=soon)return{k:'yellow',t:'Due by '+fdate(due),due,c};
-  return{k:'green',t:'Good until '+fdate(due),due,c};
-}
-const pill=s=>'<span class="pill"><span class="dot '+s.k+'"></span>'+esc(s.t)+'</span>';
+const DEMO_KEY = 'th.hydrants.v1';
+const TABS = [['map', 'Map'], ['near', 'Near me'], ['register', 'Register'], ['faults', 'Faults'], ['outings', 'Outings']];
+const COLOURS = { red: 'Faulty', orange: 'Needs work', grey: 'Overdue or never checked', yellow: 'Due soon', green: 'Good' }; // worst first
+const RESULT_COLOUR = { Good: 'green', 'Needs work': 'orange', Faulty: 'red' };
+const DUE_SOON = 3;          // months before a check is due that the hydrant turns yellow
+const MAP_CENTRE = { lat: -33.6845, lng: 151.2185 };
+const NEAR_COUNT = 15;       // how many hydrants "Near me" lists
+const DEMO_NAMES = ['Alex Morgan', 'Casey Nguyen', 'Jordan Lee', 'Priya Nair', 'Sam Ortiz']; // invented
 
-// ── Map ─────────────────────────────────────────────────────
-let map=null,layer=null,mk={},baseStreet,baseAerial,aerial=false,meMk=null;
-const COL={green:'#2e7d32',yellow:'#e2b100',grey:'#8a8a8a',orange:'#e06b1f',red:'#b8282e'};
-function initMap(){
-  if(map||!window.L)return;
-  map=L.map('map',{preferCanvas:true,zoomControl:true}).setView([-33.6845,151.2185],15);
-  baseStreet=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-  baseAerial=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
-  layer=L.layerGroup().addTo(map);
-  const b=L.latLngBounds(active().map(h=>[h.lat,h.lon]));if(b.isValid())map.fitBounds(b,{padding:[20,20]});
-  $('m-layer').onclick=()=>{aerial=!aerial;if(aerial){map.removeLayer(baseStreet);baseAerial.addTo(map)}else{map.removeLayer(baseAerial);baseStreet.addTo(map)}$('m-layer').textContent=aerial?'Street map':'Aerial'};
-  $('m-me').onclick=()=>locate(p=>{map.setView([p.lat,p.lon],18)});
-  drawMap();
+/** The list the hub starts with. Once the brigade sheet has hydrants, those are used instead. */
+const STARTING_LIST = window.TH_HYDRANTS.map(([id, street, num, corner, lat, lon, reg2025, confirm]) =>
+  ({ id, street, num, corner, lat, lon, status: 'Active', notes: '', reg2025: !!reg2025, confirm: !!confirm }));
+const startingList = () => STARTING_LIST.map(h => ({ ...h }));
+
+// ── The data ────────────────────────────────────────────────────────────────
+
+let db = { hyd: [], checks: [], outings: [], settings: [], members: [] };
+let role = LIVE ? null : 'exec';
+let store = null;
+
+/** What is on screen */
+const ui = { tab: 'map', search: '', colour: '', street: '', hidden: {} };
+let drawnTab = '';
+let open = null;     // the open pop-up: { view: 'hydrant', 'check' or 'edit', id }
+let position = null; // where this device is: { lat, lon, acc }
+let photo = '';      // the picture chosen for the check being recorded
+
+const hydrants = () => db.hyd.length ? db.hyd : STARTING_LIST;
+const inService = () => hydrants().filter(h => h.status !== 'Removed');
+const hydrant = id => hydrants().find(h => h.id === id);
+const memberNames = () => db.members.filter(m => m.status !== 'Archived').map(m => m.name).filter(Boolean).sort();
+
+/** Things this device remembers: the outing it is on and who is using it. */
+const pref = (key, value) => TH.pref('hyd.' + key, value);
+const currentOuting = () => db.outings.find(o => o.id === Number(pref('outing')) && !o.finish);
+
+function save() {
+  if (LIVE) { store.changed(); return; }
+  const { hyd, checks, outings, settings } = db;
+  try { localStorage.setItem(DEMO_KEY, JSON.stringify({ hyd, checks, outings, settings })); } catch (e) { toast('This device is out of storage space'); }
 }
-function drawMap(){
-  if(!map)return;layer.clearLayers();mk={};const n={green:0,yellow:0,grey:0,orange:0,red:0};
-  active().forEach(h=>{const s=status(h);n[s.k]++;if(hidden[s.k])return;
-    const m=L.circleMarker([h.lat,h.lon],{radius:s.k==='red'||s.k==='orange'?8:6,color:'#1a1a1a',weight:2,fillColor:COL[s.k],fillOpacity:1});
-    m.bindTooltip(h.id+' · '+where(h)+' · '+s.t);m.on('click',()=>openH(h.id));m.addTo(layer);mk[h.id]=m;
-    if(s.rep)L.marker([h.lat,h.lon],{icon:L.divIcon({className:'tickmk',html:'✓',iconSize:[14,14]}),interactive:false}).addTo(layer);
+/** Call after changing db: saves it and redraws. */
+function changed() { save(); render(); }
+
+// ── Dates and wording ───────────────────────────────────────────────────────
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dayText(day) {
+  if (!day) return '';
+  const [y, m, d] = day.split('-').map(Number);
+  return d + ' ' + MONTHS[m - 1] + ' ' + y;
+}
+function addMonths(day, n) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, d)).toISOString().slice(0, 10);
+}
+
+const SHORT = { Road: 'Rd', Avenue: 'Ave', Crescent: 'Cres', Place: 'Pl', Close: 'Cl', Circuit: 'Cct', Drive: 'Dr', Grove: 'Gr', Street: 'St' };
+const shortStreet = street => String(street || '').split(' ').map(word => SHORT[word] || word).join(' ');
+const where = h => (h.num ? h.num + ' ' : '') + shortStreet(h.street) + (h.corner ? ', cnr ' + shortStreet(h.corner) : '');
+
+// ── Condition ───────────────────────────────────────────────────────────────
+
+let history = {};    // { hydrant id: its checks, newest first }
+let conditions = {}; // { hydrant id: see conditionOf }
+
+const historyOf = h => history[h.id] || [];
+const condition = h => conditions[h.id];
+const withColour = colour => inService().filter(h => condition(h).colour === colour);
+
+function checkEveryMonths() {
+  const saved = Number((db.settings.find(s => s.id === 'hydrant.months') || {}).value);
+  return saved > 0 ? saved : SETTINGS.checkEveryMonths;
+}
+/** Worked out once each time the data changes, as every screen needs it for every hydrant. */
+function workOutConditions() {
+  history = {};
+  db.checks.forEach(c => { (history[c.hid] = history[c.hid] || []).push(c); });
+  Object.values(history).forEach(list => list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id));
+  const months = checkEveryMonths(), now = today();
+  conditions = Object.fromEntries(hydrants().map(h => [h.id, conditionOf(historyOf(h)[0], months, now)]));
+}
+/**
+ * The brigade's rule. The latest check decides: a faulty hydrant stays red until a later check
+ * marks it good. A good one turns yellow when nearly due, then grey.
+ */
+function conditionOf(check, months, now) {
+  if (!check) return { colour: 'grey', text: 'Never checked', due: null };
+  const due = addMonths(check.date, months), is = (colour, text) => ({ colour, text, due, check });
+  if (check.result === 'Faulty') return is('red', check.reported ? 'Faulty, reported ' + dayText(check.reported) : 'Faulty, not yet reported');
+  if (check.result === 'Needs work') return is('orange', 'Needs work');
+  if (now >= due) return is('grey', 'Overdue since ' + dayText(due));
+  if (now >= addMonths(check.date, months - DUE_SOON)) return is('yellow', 'Due by ' + dayText(due));
+  return is('green', 'Good until ' + dayText(due));
+}
+
+const dot = colour => `<span class="dot ${colour}"></span>`;
+const pill = ({ colour, text }) => `<span class="pill">${dot(colour)}${esc(text)}</span>`;
+
+// ── Map ─────────────────────────────────────────────────────────────────────
+
+let map = null, hydrantLayer, streetMap, aerialMap, meMarker = null;
+let markers = {}; // { hydrant id: { looks, parts: [what is on the map] } }
+
+const cssColour = colour => getComputedStyle(document.documentElement).getPropertyValue('--s-' + colour).trim();
+
+function startMap() {
+  map = L.map('map', { preferCanvas: true }).setView(MAP_CENTRE, 15);
+  streetMap = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  aerialMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
+  hydrantLayer = L.layerGroup().addTo(map);
+  const area = L.latLngBounds(inService().map(h => [h.lat, h.lon]));
+  if (area.isValid()) map.fitBounds(area, { padding: [20, 20] });
+  if (position) showMe();
+}
+/** Adds, removes or replaces only the hydrants that look different from last time. */
+function drawMap() {
+  if (!map) startMap();
+  const wanted = {};
+  inService().filter(h => !ui.hidden[condition(h).colour]).forEach(h => { wanted[h.id] = h; });
+  const looks = h => [h.lat, h.lon, condition(h).colour, where(h), condition(h).text].join('|');
+  Object.keys(markers).filter(id => !wanted[id] || looks(wanted[id]) !== markers[id].looks).forEach(id => {
+    markers[id].parts.forEach(part => part.remove());
+    delete markers[id];
   });
-  $('legend').innerHTML='<div class="cap" style="margin:0 0 4px;font-size:11px">Hydrants · tap to hide</div>'+ORDER.slice().reverse().map(k=>'<button data-leg="'+k+'" class="'+(hidden[k]?'off':'')+'" aria-pressed="'+!hidden[k]+'"><span class="dot '+k+'"></span>'+S[k]+'<b>'+n[k]+'</b></button>').join('')+'<div class="note" style="font-size:12px;margin-top:2px">✓ on red: reported to Sydney Water</div>';
+  Object.values(wanted).filter(h => !markers[h.id]).forEach(h => { markers[h.id] = { looks: looks(h), parts: markerParts(h) }; });
+  drawLegend();
+}
+function markerParts(h) {
+  const { colour, text, check } = condition(h), urgent = colour === 'red' || colour === 'orange';
+  const circle = L.circleMarker([h.lat, h.lon], { radius: urgent ? 8 : 6, color: '#1a1a1a', weight: 2, fillColor: cssColour(colour), fillOpacity: 1 });
+  circle.bindTooltip(esc(h.id + ' · ' + where(h) + ' · ' + text)).on('click', () => showHydrant(h.id)).addTo(hydrantLayer);
+  if (!(colour === 'red' && check.reported)) return [circle];
+  return [circle, L.marker([h.lat, h.lon], { icon: L.divIcon({ className: 'tickmk', html: '✓', iconSize: [14, 14] }), interactive: false, keyboard: false }).addTo(hydrantLayer)];
+}
+function drawLegend() {
+  Hub.update(byId('legend'), html`
+    <div class="cap" style="margin:0 0 4px;font-size:11px">Hydrants · tap to hide</div>
+    ${Object.keys(COLOURS).reverse().map(c => `<button data-leg="${c}" data-key="${c}" class="${ui.hidden[c] ? 'off' : ''}" aria-pressed="${!ui.hidden[c]}">${dot(c)}${COLOURS[c]}<b>${withColour(c).length}</b></button>`)}
+    <div class="note" style="font-size:12px;margin-top:2px">✓ on red: reported to Sydney Water</div>`);
 }
 
-// ── Location ────────────────────────────────────────────────
-function locate(cb,quiet){
-  if(!navigator.geolocation){toast('This device can\'t share its location');return}
-  if(!quiet)toast('Finding your location…');
-  navigator.geolocation.getCurrentPosition(p=>{const pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};showMe(pos);cb(pos)},
-    e=>toast(e.code===1?'Location is blocked. Allow it for this site in the browser settings.':'Couldn\'t get your location. Try again outside.'),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
-}
-function showMe(p){nearPos=p;if(!map)return;if(meMk)meMk.setLatLng([p.lat,p.lon]);else meMk=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'me-dot',iconSize:[16,16]}),interactive:false,zIndexOffset:1000}).addTo(map)}
-const distM=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-const bearing=(a,b)=>{const r=Math.PI/180,y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);const d=(Math.atan2(y,x)/r+360)%360;return['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8]};
+// ── Where am I ──────────────────────────────────────────────────────────────
 
-// ── Views ───────────────────────────────────────────────────
-const TABS=[['map','Map'],['near','Near me'],['register','Register'],['faults','Faults'],['outings','Outings']];
-const V={};
-const demo=()=>LIVE?'':'<div class="demo">Demo: the checks shown are made-up samples and are saved on this device only. Once the hub is connected, everything saves to the brigade sheet.</div>';
-V.near=()=>{
-  if(!nearPos)return demo()+'<h1>Hydrants near me</h1><div class="card"><p>Lists the closest hydrants to where you are standing, with their condition, so you can check them as you walk the street.</p><button class="p" data-a="findme">◎ Find hydrants near me</button><p class="note">Your phone asks to share your location. It is only used on this page and isn\'t saved.</p></div>';
-  const l=active().map(h=>({h,d:distM(nearPos,h)})).sort((a,b)=>a.d-b.d).slice(0,15);
-  return demo()+'<div class="row" style="margin-bottom:10px"><h1 style="margin:0" class="sp">Hydrants near me</h1><button data-a="findme">↻ Update</button></div>'+
-   (nearPos.acc>60?'<div class="info">Your location is only accurate to about '+Math.round(nearPos.acc)+' m. Distances may be off.</div>':'')+
-   l.map(({h,d})=>{const s=status(h);return '<button class="near" data-open="'+esc(h.id)+'"><span class="dot '+s.k+'"></span><span class="sp"><b>'+esc(h.id)+'</b> · '+esc(where(h))+((CH[h.id]||[]).some(c=>c.photo)?' 📷':'')+'<small>'+esc(s.t)+'</small></span><span class="dist">'+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+'<small style="display:block;font:500 12px Inter,sans-serif;color:var(--mute)">'+bearing(nearPos,h)+'</small></span></button>'}).join('');
-};
-function filtered(){
-  const q=filt.q.trim().toLowerCase();
-  return hyds().filter(h=>{if(filt.st==='removed')return h.status==='Removed';if(h.status==='Removed')return false;
-    if(filt.st&&status(h).k!==filt.st)return false;if(filt.street&&h.street!==filt.street)return false;
-    return !q||(h.id+' '+where(h)+' '+h.street+' '+(h.corner||'')+' '+(h.notes||'')).toLowerCase().includes(q)});
+function locate(then) {
+  if (!navigator.geolocation) { toast('This device can\'t share its location'); return; }
+  toast('Finding your location…');
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    position = { lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy };
+    if (map) showMe();
+    then(position);
+  }, e => toast(e.code === 1 ? 'Location is blocked. Allow it for this site in the browser settings.' : 'Couldn\'t get your location. Try again outside.'),
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
 }
-V.register=()=>{
-  const all=active(),n={};all.forEach(h=>{const k=status(h).k;n[k]=(n[k]||0)+1});
-  const streets=[...new Set(hyds().map(h=>h.street))].sort();
-  const rows=filtered();
-  return demo()+'<div class="row" style="margin-bottom:8px"><h1 class="sp" style="margin:0">Hydrant register</h1>'+(role==='exec'?'<button data-a="addH">+ Add hydrant</button>':'')+'<button data-a="csv">Download CSV</button></div>'+
-  '<div class="counts">'+ORDER.map(k=>'<span class="pill"><span class="dot '+k+'"></span>'+S[k]+': '+(n[k]||0)+'</span>').join('')+'<span class="pill">Total: '+all.length+'</span></div>'+
-  '<div class="filters"><div class="q"><label for="f-q">Search</label><input id="f-q" placeholder="Street, number or ID" value="'+esc(filt.q)+'"></div>'+
-  '<div><label for="f-st">Status</label><select id="f-st"><option value="">All</option>'+ORDER.map(k=>'<option value="'+k+'"'+(filt.st===k?' selected':'')+'>'+S[k]+'</option>').join('')+'<option value="removed"'+(filt.st==='removed'?' selected':'')+'>Removed from service</option></select></div>'+
-  '<div><label for="f-street">Street</label><select id="f-street"><option value="">All streets</option>'+streets.map(s=>'<option'+(filt.street===s?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></div></div>'+
-  '<p class="note" style="margin:0 0 8px">'+rows.length+' shown. Tap a row to see its history or record a check.</p>'+
-  '<div class="tw"><table><thead><tr><th>ID</th><th>Location</th><th>Status</th><th class="hide-s">Last checked</th><th class="hide-s">Flushed</th><th class="hide-s">Painted</th><th class="hide-s">Marked</th></tr></thead><tbody>'+
-  rows.map(h=>{const s=status(h),c=s.c;const yn=v=>c?(v?'<span class="yes">✓</span>':'<span class="no">–</span>'):'';
-    return '<tr class="click" data-open="'+esc(h.id)+'"><td><b>'+esc(h.id)+'</b></td><td>'+esc(where(h))+(h.confirm?' <span class="note">(check position)</span>':'')+'</td><td>'+pill(s)+'</td><td class="hide-s">'+(c?fdate(c.date):'')+'</td><td class="hide-s">'+yn(c&&c.flushed)+'</td><td class="hide-s">'+yn(c&&c.painted)+'</td><td class="hide-s">'+yn(c&&c.marked)+'</td></tr>'}).join('')+
-  '</tbody></table></div>'+
-  (role==='exec'?'<div class="card" style="margin-top:16px"><h2>Settings</h2><label for="set-m">Check each hydrant every</label><div class="row"><select id="set-m" style="max-width:220px">'+[6,12,18,24,36].map(m=>'<option value="'+m+'"'+(months()===m?' selected':'')+'>'+m+' months</option>').join('')+'</select></div><p class="note">Hydrants turn yellow 3 months before they are due and grey once overdue. Fault emails go to the CSO and Captain addresses in Personnel / Admin &gt; Settings.</p></div>':'');
-};
-V.faults=()=>{
-  const red=active().filter(h=>status(h).k==='red'),or=active().filter(h=>status(h).k==='orange');
-  const item=h=>{const s=status(h),c=s.c;return '<div class="li"><span class="dot '+s.k+'"></span><span class="sp"><b>'+esc(h.id)+'</b> · '+esc(where(h))+'<small>'+fdate(c.date)+(c.by?' · '+esc(c.by):'')+(c.flow&&c.flow!=='Good'?' · Flow: '+esc(c.flow):'')+(c.leak?' · Leaking':'')+'</small><small style="color:var(--ink)">'+esc(c.comments||'')+'</small>'+
-    (s.k==='red'?(c.reported?'<small class="yes">✓ Reported to Sydney Water '+fdate(c.reported)+(c.ref?', ref '+esc(c.ref):'')+'</small>':'<small style="color:var(--red);font-weight:600">Not yet reported to Sydney Water</small>'):'')+'</span><button data-open="'+esc(h.id)+'">Open</button></div>'};
-  return demo()+'<h1>Faults</h1><div class="card"><p class="cap">Faulty: report to Sydney Water ('+red.length+')</p>'+(red.length?red.map(item).join(''):'<p class="note" style="margin:0">No faulty hydrants.</p>')+
-   '<p class="note">When a hydrant is marked faulty, the CSO and Captain get an email. After reporting it, open the hydrant and add the date and Sydney Water reference. It stays red until a later check marks it good.</p></div>'+
-   '<div class="card" style="border-top-color:var(--s-orange)"><p class="cap" style="color:var(--s-orange)">Needs work ('+or.length+')</p>'+(or.length?or.map(item).join(''):'<p class="note" style="margin:0">Nothing waiting.</p>')+'</div>';
-};
-const curOuting=()=>{const id=Number(TH_pref('outing'));return db.outings.find(o=>o.id===id&&!o.finish)};
-function TH_pref(k,v){if(window.TH)return TH.pref('hyd.'+k,v);try{if(v!==undefined)localStorage.setItem('th.hyd.'+k,v);return localStorage.getItem('th.hyd.'+k)||''}catch(e){return ''}}
-V.outings=()=>{
-  const o=curOuting(),names=memberNames();
-  const n=x=>db.checks.filter(c=>c.outing===x.id).length;
-  return demo()+'<h1>Hydrant outings</h1>'+
-  (o?'<div class="card" style="border-top-color:var(--ok)"><p class="cap" style="color:var(--ok)">Outing in progress</p><p style="margin:0"><b>'+fdate(o.date)+'</b>, started '+esc(o.start)+'<br>Crew: '+esc((o.crew||[]).join(', '))+'<br>Hydrants checked so far: '+n(o)+'</p>'+
-     '<label for="o-fin">Finish time</label><input id="o-fin" type="time" value="'+hm(new Date())+'" style="max-width:200px"><label for="o-notes">Notes for the duty crew sheet</label><textarea id="o-notes" rows="2">'+esc(o.notes||'')+'</textarea><div class="row" style="margin-top:10px"><button class="p" data-a="endOut">Finish outing</button></div></div>':
-   '<div class="card"><h2>Start an outing</h2><p class="note" style="margin-top:0">Checks recorded on this device while the outing runs are linked to it. Crew strength and man hours are worked out for the duty crew sheet.</p>'+
-     '<label for="o-crew">Crew (one name per line)</label><textarea id="o-crew" rows="3" placeholder="Your name&#10;Other crew">'+esc(TH_pref('me'))+'</textarea>'+
-     '<div class="row"><div><label for="o-date">Date</label><input id="o-date" type="date" value="'+today()+'"></div><div><label for="o-start">Start time</label><input id="o-start" type="time" value="'+hm(new Date())+'"></div></div>'+
-     '<div class="row" style="margin-top:12px"><button class="p" data-a="startOut">Start outing</button></div></div>')+
-  '<div class="card"><h2>Past outings</h2>'+(db.outings.filter(x=>x.finish).sort((a,b)=>b.id-a.id).map(x=>'<div class="li"><span class="sp"><b>'+fdate(x.date)+'</b>, '+esc(x.start)+' to '+esc(x.finish)+'<small>'+esc((x.crew||[]).join(', '))+'</small>'+(x.notes?'<small>'+esc(x.notes)+'</small>':'')+'</span><span style="text-align:right"><b>'+n(x)+'</b> hydrants<small>Crew '+x.strength+' · '+x.hours+' man hours</small></span></div>').join('')||'<p class="note" style="margin:0">None yet.</p>')+'</div>'+
-  '<datalist id="dl-names">'+names.map(m=>'<option value="'+esc(m)+'">').join('')+'</datalist>';
-};
-function memberNames(){return (db.members||[]).filter(m=>m.status!=='Archived').map(m=>m.name).filter(Boolean).sort()}
-
-function render(){
-  CH=byH();
-  $('tabs').innerHTML=TABS.map(([k,l])=>'<button data-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+l+(k==='faults'?faultBadge():'')+'</button>').join('');
-  const isMap=tab==='map';$('mapwrap').style.display=isMap?'block':'none';$('main').style.display=isMap?'none':'block';
-  if(isMap){initMap();drawMap();setTimeout(()=>map&&map.invalidateSize(),0)}else{const y=scrollY;$('main').innerHTML=V[tab]();scrollTo(0,y)}
-  if(sheetOpen&&sheetOpen.view==='hyd')showH(sheetOpen.id);
-}
-function faultBadge(){const n=active().filter(h=>status(h).k==='red').length;return n?' <span style="background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px">'+n+'</span>':''}
-
-// ── Hydrant sheet ───────────────────────────────────────────
-function openSheet(t,html,state){$('s-title').textContent=t;$('s-body').innerHTML=html;$('sheet').classList.add('on');sheetOpen=state;$('s-body').scrollTop=0}
-function closeSheet(){$('sheet').classList.remove('on');sheetOpen=null}
-function openH(id){CH=byH();showH(id);$('sheet').querySelector('.pane').scrollTop=0}
-function showH(id){
-  const h=H(id);if(!h){closeSheet();return}const s=status(h),list=CH[h.id]||[];
-  if(sheetOpen&&sheetOpen.view==='hyd'&&$('sheet').classList.contains('on')&&document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
-  const c=s.c;
-  openSheet(h.id+' · '+where(h),
-   '<p style="margin:0 0 10px">'+pill(s)+(h.status==='Removed'?' <span class="pill">Removed from service</span>':'')+'</p>'+
-   (()=>{const lp=list.find(x=>x.photo);if(!lp)return '';const np=list.filter(x=>x.photo).length;
-     return '<figure class="hero"><img data-zoom="1" alt="Latest photo of '+esc(h.id)+'" src="'+esc(phSrc(lp.photo))+'" onerror="window.thPhotoFallback&&thPhotoFallback(this)"><p>📷 Latest photo, '+fdate(lp.date)+(lp.by?' · '+esc(lp.by):'')+(np>1?' · '+np+' photos in the history below':'')+'. Tap to enlarge.</p></figure>'})()+
-   '<div class="row" style="margin-bottom:12px"><button class="p" data-a="checkForm" data-x="'+esc(h.id)+'">Record a check</button><a href="https://www.google.com/maps/dir/?api=1&destination='+h.lat+','+h.lon+'" target="_blank" rel="noopener"><button type="button">Directions</button></a>'+(role==='exec'?'<button data-a="editH" data-x="'+esc(h.id)+'">Edit</button>':'')+'</div>'+
-   (s.k==='red'?'<div class="card" style="border-top-color:var(--red)"><p class="cap">Report to Sydney Water</p>'+(c.reported?'<p style="margin:0">✓ Reported '+fdate(c.reported)+(c.ref?', reference <b>'+esc(c.ref)+'</b>':'')+'.</p>':'<p style="margin:0 0 6px">Not reported yet. After reporting it, add the date and reference here.</p>')+
-     '<div class="row"><div><label for="r-date">Date reported</label><input id="r-date" type="date" value="'+esc(c.reported||today())+'"></div><div><label for="r-ref">Sydney Water reference</label><input id="r-ref" value="'+esc(c.ref||'')+'" placeholder="Optional"></div></div><div class="row" style="margin-top:10px"><button data-a="saveRep" data-x="'+c.id+'">'+(c.reported?'Update':'Mark as reported')+'</button></div></div>':'')+
-   '<div class="card"><p class="cap">Details</p><p style="margin:0">'+esc(h.street)+(h.num?', nearest house '+esc(h.num):'')+(h.corner?', corner of '+esc(h.corner):'')+'<br><span class="note">'+h.lat.toFixed(5)+', '+h.lon.toFixed(5)+(h.reg2025?' · On the 2025 street walk list':'')+'</span></p>'+
-     (h.confirm?'<p class="note" style="margin:6px 0 0">Position from the 2020 map is a little off the road. Check it next visit.</p>':'')+(h.notes?'<p style="margin:6px 0 0">'+esc(h.notes)+'</p>':'')+'</div>'+
-   '<div class="card"><p class="cap">History ('+list.length+')</p>'+(list.length?list.map(histItem).join(''):'<p class="note" style="margin:0">No checks recorded yet.</p>')+'</div>',{view:'hyd',id:h.id});
-}
-const phSrc=v=>LIVE&&/^drive:/.test(v)?TH.photoSrc(v):v;
-function histItem(c){
-  const done=TASKS.filter(([k])=>c[k]).map(([,l])=>l.replace(/ \(.*\)/,''));
-  return '<div class="hist" style="border-left-color:'+COL[c.result==='Faulty'?'red':c.result==='Needs work'?'orange':'green']+'"><b>'+fdate(c.date)+' · '+esc(c.result)+'</b>'+(c.by?'<p class="note">'+esc(c.by)+'</p>':'')+
-   '<p>'+(done.length?esc(done.join(', ')):'No tasks ticked')+'. Flow: '+esc(c.flow||'Not tested')+(c.leak?'. <b>Leaking</b>':'')+'.</p>'+(c.comments?'<p>'+esc(c.comments)+'</p>':'')+
-   (c.photo?'<img class="th" data-zoom="1" alt="Photo of the hydrant" src="'+esc(phSrc(c.photo))+'" onerror="window.thPhotoFallback&&thPhotoFallback(this)">':'')+
-   (c.result==='Faulty'&&c.reported?'<p class="note">Reported to Sydney Water '+fdate(c.reported)+(c.ref?', ref '+esc(c.ref):'')+'</p>':'')+'</div>';
-}
-let photo='';
-function checkForm(id){
-  const h=H(id),o=curOuting();photo='';
-  const who=o?(o.crew||[]).join(', '):TH_pref('me');
-  openSheet('Check '+h.id+' · '+where(h),
-   (o?'<div class="info">Part of today\'s outing ('+esc((o.crew||[]).join(', '))+').</div>':'')+
-   '<form id="f-check"><div class="row"><div style="flex:1 1 150px"><label for="c-date">Date</label><input id="c-date" type="date" value="'+today()+'" max="'+today()+'" required></div>'+
-   '<div style="flex:2 1 220px"><label for="c-by">Checked by</label><input id="c-by" value="'+esc(who)+'" list="dl-n2" placeholder="Names" required></div></div>'+
-   '<span class="lab">What was done</span><div class="chips">'+TASKS.map(([k,l])=>'<label class="chip"><input type="checkbox" id="c-'+k+'"'+(k==='located'?' checked':'')+'> '+l+'</label>').join('')+'</div>'+
-   '<span class="lab">Water flow</span><div class="seg">'+FLOW.map((f,i)=>'<label><input type="radio" name="c-flow" value="'+f+'"'+(i===3?' checked':'')+'> '+f+'</label>').join('')+'</div>'+
-   '<span class="lab">Any leaks?</span><div class="seg"><label><input type="radio" name="c-leak" value="0" checked> No</label><label><input type="radio" name="c-leak" value="1"> Yes, leaking</label></div>'+
-   '<span class="lab">Result</span><div class="seg" id="c-res">'+[['Good','green'],['Needs work','orange'],['Faulty','red']].map(([r,k])=>'<label><input type="radio" name="c-result" value="'+r+'"> <span class="dot '+k+'"></span>'+(r==='Faulty'?'Faulty: report to Sydney Water':r)+'</label>').join('')+'</div>'+
-   '<p class="note" id="c-hint" style="margin:6px 0 0"></p>'+
-   '<label for="c-com">Comments</label><textarea id="c-com" rows="3" placeholder="What did you find? Needed for Needs work or Faulty."></textarea>'+
-   '<span class="lab">Photo (optional)</span><p class="note" style="margin:0 0 6px">The latest photo shows at the top of this hydrant for the next crew, so a wide shot showing where it sits helps.</p><label class="chip" style="display:inline-flex;width:auto">📷 <span id="c-phl">Add a photo</span><input type="file" accept="image/*" capture="environment" id="c-photo" hidden></label><div id="c-phv"></div>'+
-   '<div class="row" style="margin-top:16px"><button type="button" data-a="backH" data-x="'+esc(h.id)+'">Cancel</button><span class="sp"></span><button class="p" type="submit" id="c-save">Save check</button></div>'+
-   '<datalist id="dl-n2">'+memberNames().map(m=>'<option value="'+esc(m)+'">').join('')+'</datalist></form>',{view:'check',id:h.id});
-}
-function hint(){const f=document.querySelector('[name=c-flow]:checked'),l=document.querySelector('[name=c-leak]:checked'),r=document.querySelector('[name=c-result]:checked'),e=$('c-hint');if(!e)return;
-  e.textContent=(f&&f.value==='No water'||l&&l.value==='1')&&(!r||r.value==='Good')?'No water or a leak usually means Faulty: report to Sydney Water.':(r&&r.value!=='Good'?'Describe the problem under Comments.':'')}
-async function saveCheck(e){
-  e.preventDefault();const id=sheetOpen.id,r=document.querySelector('[name=c-result]:checked');
-  if(!r){toast('Choose a result: Good, Needs work or Faulty');return}
-  const com=$('c-com').value.trim();if(r.value!=='Good'&&!com){toast('Describe the problem under Comments');$('c-com').focus();return}
-  const by=$('c-by').value.trim();if(!by){toast('Add who did the check');return}
-  const o=curOuting();
-  const c={id:Date.now(),hid:id,date:$('c-date').value||today(),by,outing:o?o.id:null,flow:document.querySelector('[name=c-flow]:checked').value,leak:document.querySelector('[name=c-leak]:checked').value==='1',result:r.value,comments:com,photo:'',reported:'',ref:''};
-  TASKS.forEach(([k])=>c[k]=$('c-'+k).checked);
-  if(photo){if(LIVE){$('c-save').disabled=true;toast('Uploading the photo…');try{c.photo=await TH.uploadPhoto(photo,id+' '+c.date)}catch(x){$('c-save').disabled=false;toast('The photo didn\'t upload. Remove it or try again.');return}}else c.photo=photo}
-  if(!o)TH_pref('me',by.split(',')[0].trim());
-  db.checks.push(c);save();closeSheet();render();
-  toast(id+' saved: '+r.value+(r.value==='Faulty'?'. The CSO and Captain have been emailed.':''));
-}
-function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const m=LIVE?1000:500,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)})}
-function editH(id){
-  const h=id?H(id):null,ctr=map?map.getCenter():{lat:-33.6845,lng:151.2185};
-  openSheet(h?'Edit '+h.id:'Add a hydrant','<form id="f-h"><input type="hidden" id="h-id" value="'+esc(h?h.id:'')+'">'+
-   '<label for="h-street">Street</label><input id="h-street" required value="'+esc(h?h.street:'')+'" placeholder="e.g. Booralie Road">'+
-   '<div class="row"><div style="flex:1"><label for="h-num">Nearest house no.</label><input id="h-num" value="'+esc(h?h.num:'')+'"></div><div style="flex:2"><label for="h-corner">Corner of</label><input id="h-corner" value="'+esc(h?h.corner:'')+'"></div></div>'+
-   '<div class="row"><div style="flex:1"><label for="h-lat">Latitude</label><input id="h-lat" inputmode="decimal" required value="'+(h?h.lat:ctr.lat.toFixed(6))+'"></div><div style="flex:1"><label for="h-lon">Longitude</label><input id="h-lon" inputmode="decimal" required value="'+(h?h.lon:ctr.lng.toFixed(6))+'"></div></div>'+
-   '<p><button type="button" data-a="hereH">◎ Use my current location</button></p>'+
-   '<label for="h-notes">Notes</label><textarea id="h-notes" rows="2" placeholder="e.g. Under the nature strip, hard to see">'+esc(h?h.notes:'')+'</textarea>'+
-   (h?'<label class="chip" style="margin-top:12px"><input type="checkbox" id="h-rem"'+(h.status==='Removed'?' checked':'')+'> Removed from service (hidden from the map)</label>':'')+
-   '<div class="row" style="margin-top:16px"><button type="button" data-a="'+(h?'backH':'closeS')+'" data-x="'+esc(h?h.id:'')+'">Cancel</button><span class="sp"></span><button class="p" type="submit">Save</button></div></form>',{view:'edit',id});
-}
-function saveH(e){
-  e.preventDefault();const id=$('h-id').value,lat=Number($('h-lat').value),lon=Number($('h-lon').value);
-  if(!(lat<-33&&lat>-34.5&&lon>150&&lon<152)){toast('Those coordinates aren\'t near Terrey Hills');return}
-  if(!db.hyd.length)db.hyd=SEED.map(x=>Object.assign({},x));
-  let h=id&&db.hyd.find(x=>x.id===id);
-  if(!h){const n=Math.max(0,...db.hyd.map(x=>Number(String(x.id).replace(/\D/g,''))||0))+1;h={id:'TH-'+String(n).padStart(3,'0'),status:'Active',reg2025:false,confirm:false};db.hyd.push(h)}
-  Object.assign(h,{street:$('h-street').value.trim(),num:$('h-num').value.trim(),corner:$('h-corner').value.trim(),lat,lon,notes:$('h-notes').value.trim()});
-  if($('h-rem'))h.status=$('h-rem').checked?'Removed':'Active';
-  if(id&&(Math.abs(lat-(H(id)||{}).lat)>0))h.confirm=false;
-  save();render();showH(h.id);toast(h.id+' saved');
-}
-function csv(){
-  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const lines=[['ID','Street','Nearest house','Corner of','Latitude','Longitude','Status','Last checked','Result','Checked by','Flushed','Painted','Road marking','Flow','Leaking','Reported to Sydney Water','Reference','Comments','Next due'].map(q).join(',')];
-  hyds().forEach(h=>{const s=status(h),c=s.c||{};lines.push([h.id,h.street,h.num,h.corner,h.lat,h.lon,h.status==='Removed'?'Removed':S[s.k],c.date,c.result,c.by,c.id?(c.flushed?'yes':'no'):'',c.id?(c.painted?'yes':'no'):'',c.id?(c.marked?'yes':'no'):'',c.flow,c.id?(c.leak?'yes':'no'):'',c.reported,c.ref,c.comments,s.due].map(q).join(','))});
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}));a.download='terrey-hills-hydrants-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();
+function showMe() {
+  const here = [position.lat, position.lon];
+  if (meMarker) meMarker.setLatLng(here);
+  else meMarker = L.marker(here, { icon: L.divIcon({ className: 'me-dot', iconSize: [16, 16] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
 }
 
-// ── Actions ─────────────────────────────────────────────────
-const A={
-  findme(){locate(()=>{if(tab==='near')render()})},
-  checkForm(x){checkForm(x)},backH(x){showH(x)},closeS(){closeSheet()},
-  editH(x){editH(x)},addH(){editH(null)},csv(){csv()},
-  hereH(){locate(p=>{$('h-lat').value=p.lat.toFixed(6);$('h-lon').value=p.lon.toFixed(6);toast('Location set (accurate to about '+Math.round(p.acc)+' m)')})},
-  saveRep(x){const c=db.checks.find(c=>c.id===Number(x));if(!c)return;c.reported=$('r-date').value||today();c.ref=$('r-ref').value.trim();save();render();toast('Marked as reported to Sydney Water')},
-  startOut(){const crew=$('o-crew').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean);if(!crew.length){toast('Add the crew names first');return}
-    const o={id:Date.now(),date:$('o-date').value||today(),start:$('o-start').value||hm(new Date()),finish:'',crew,strength:crew.length,hours:0,notes:''};
-    db.outings.push(o);TH_pref('outing',String(o.id));TH_pref('me',crew[0]);save();render();toast('Outing started. Checks you record now are linked to it.')},
-  endOut(){const o=curOuting();if(!o)return;const f=$('o-fin').value||hm(new Date());const[a,b]=o.start.split(':').map(Number),[c,d]=f.split(':').map(Number);let mins=(c*60+d)-(a*60+b);if(mins<0)mins+=1440;
-    o.finish=f;o.notes=$('o-notes').value.trim();o.strength=(o.crew||[]).length;o.hours=Math.round(o.strength*mins/60*4)/4;TH_pref('outing','');save();render();
-    toast('Outing finished: crew '+o.strength+', '+o.hours+' man hours')},
-  setMonths(v){let r=db.settings.find(x=>x.id==='hydrant.months');if(!r){r={id:'hydrant.months',value:''};db.settings.push(r)}r.value=String(v);save();render();toast('Check interval set to '+v+' months')}
+const RADIANS = Math.PI / 180, EARTH_RADIUS = 6371000; // metres
+function metresBetween(a, b) {
+  const lat = (b.lat - a.lat) * RADIANS, lon = (b.lon - a.lon) * RADIANS;
+  const x = Math.sin(lat / 2) ** 2 + Math.cos(a.lat * RADIANS) * Math.cos(b.lat * RADIANS) * Math.sin(lon / 2) ** 2;
+  return 2 * EARTH_RADIUS * Math.asin(Math.sqrt(x));
+}
+function compass(a, b) {
+  const lon = (b.lon - a.lon) * RADIANS, latA = a.lat * RADIANS, latB = b.lat * RADIANS;
+  const degrees = Math.atan2(Math.sin(lon) * Math.cos(latB), Math.cos(latA) * Math.sin(latB) - Math.sin(latA) * Math.cos(latB) * Math.cos(lon)) / RADIANS;
+  return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((degrees + 360) % 360 / 45) % 8];
+}
+
+// ── Screens ─────────────────────────────────────────────────────────────────
+
+const demoNote = () => LIVE ? '' : '<div class="demo">Demo: the checks shown are made-up samples and are saved on this device only. Once the hub is connected, everything saves to the brigade sheet.</div>';
+
+const SCREENS = {
+  near() {
+    if (!position) {
+      return html`${demoNote()}<h1>Hydrants near me</h1>
+        <div class="card"><p>Lists the closest hydrants to where you are standing, with their condition, so you can check them as you walk the street.</p><button class="p" data-a="findme">◎ Find hydrants near me</button>
+        <p class="note">Your phone asks to share your location. It is only used on this page and isn't saved.</p></div>`;
+    }
+    const closest = inService().map(h => ({ h, metres: metresBetween(position, h) })).sort((a, b) => a.metres - b.metres).slice(0, NEAR_COUNT);
+    return html`${demoNote()}
+      <div class="row" style="margin-bottom:10px"><h1 style="margin:0" class="sp">Hydrants near me</h1><button data-a="findme">↻ Update</button></div>
+      ${position.acc > 60 && `<div class="info">Your location is only accurate to about ${Math.round(position.acc)} m. Distances may be off.</div>`}
+      ${closest.map(nearRow)}`;
+  },
+
+  register() {
+    const rows = registerRows(), exec = role === 'exec', streets = [...new Set(hydrants().map(h => h.street))].sort();
+    const choice = (value, text, chosen) => `<option value="${esc(value)}"${chosen === value ? ' selected' : ''}>${esc(text)}</option>`;
+    return html`${demoNote()}
+      <div class="row" style="margin-bottom:8px"><h1 class="sp" style="margin:0">Hydrant register</h1>${exec && '<button data-a="addH">+ Add hydrant</button>'}<button data-a="csv">Download CSV</button></div>
+      <div class="counts">${Object.keys(COLOURS).map(c => `<span class="pill">${dot(c)}${COLOURS[c]}: ${withColour(c).length}</span>`)}<span class="pill">Total: ${inService().length}</span></div>
+      <div class="filters"><div class="q"><label for="f-q">Search</label><input id="f-q" placeholder="Street, number or ID" value="${esc(ui.search)}"></div>
+      <div><label for="f-st">Status</label><select id="f-st"><option value="">All</option>${Object.keys(COLOURS).map(c => choice(c, COLOURS[c], ui.colour))}${choice('removed', 'Removed from service', ui.colour)}</select></div>
+      <div><label for="f-street">Street</label><select id="f-street"><option value="">All streets</option>${streets.map(s => choice(s, s, ui.street))}</select></div></div>
+      <p class="note" style="margin:0 0 8px">${rows.length} shown. Tap a row to see its history or record a check.</p>
+      <div class="tw"><table><thead><tr><th>ID</th><th>Location</th><th>Status</th><th class="hide-s">Last checked</th><th class="hide-s">Flushed</th><th class="hide-s">Painted</th><th class="hide-s">Marked</th></tr></thead>
+      <tbody>${rows.map(registerRow)}</tbody></table></div>
+      ${exec && intervalCard()}`;
+  },
+
+  faults() {
+    const faulty = withColour('red'), needWork = withColour('orange');
+    return html`${demoNote()}<h1>Faults</h1>
+      <div class="card"><p class="cap">Faulty: report to Sydney Water (${faulty.length})</p>${faulty.length ? faulty.map(faultRow) : '<p class="note" style="margin:0">No faulty hydrants.</p>'}
+      <p class="note">When a hydrant is marked faulty, the CSO and Captain get an email. After reporting it, open the hydrant and add the date and Sydney Water reference. It stays red until a later check marks it good.</p></div>
+      <div class="card" style="border-top-color:var(--s-orange)"><p class="cap" style="color:#b85f00">Needs work (${needWork.length})</p>${needWork.length ? needWork.map(faultRow) : '<p class="note" style="margin:0">Nothing waiting.</p>'}</div>`;
+  },
+
+  outings() {
+    const current = currentOuting(), past = db.outings.filter(o => o.finish).sort((a, b) => b.id - a.id);
+    return html`${demoNote()}<h1>Hydrant outings</h1>${current ? currentOutingCard(current) : startOutingCard()}
+      <div class="card"><h2>Past outings</h2>${past.length ? past.map(outingRow) : '<p class="note" style="margin:0">None yet.</p>'}</div>`;
+  }
 };
-document.addEventListener('click',e=>{
-  const z=e.target.closest('img[data-zoom]');if(z){const o=document.createElement('div');o.className='zoom';o.innerHTML='<img alt="Photo, full size">';o.firstChild.src=z.src;o.onclick=()=>o.remove();document.body.appendChild(o);return}
-  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'','#'+tab);render();scrollTo(0,0);return}
-  const l=e.target.closest('[data-leg]');if(l){hidden[l.dataset.leg]=!hidden[l.dataset.leg];drawMap();return}
-  const o=e.target.closest('[data-open]');if(o){openH(o.dataset.open);return}
-  const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){A[b.dataset.a](b.dataset.x);return}
-  if(e.target.id==='s-close'||e.target.id==='sheet')closeSheet();
+
+function nearRow({ h, metres }) {
+  const now = condition(h);
+  return html`
+    <button class="near" data-open="${esc(h.id)}" data-key="${esc(h.id)}">${dot(now.colour)}<span class="sp"><b>${esc(h.id)}</b> · ${esc(where(h))}${historyOf(h).some(c => c.photo) && ' 📷'}<small>${esc(now.text)}</small></span>
+    <span class="dist">${metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(1) + ' km'}<small style="display:block;font:500 12px Inter,sans-serif;color:var(--mute)">${compass(position, h)}</small></span></button>`;
+}
+function registerRows() {
+  const words = ui.search.trim().toLowerCase(), removed = ui.colour === 'removed';
+  return hydrants().filter(h => {
+    if ((h.status === 'Removed') !== removed) return false;
+    if (removed) return true;
+    if (ui.colour && condition(h).colour !== ui.colour) return false;
+    if (ui.street && h.street !== ui.street) return false;
+    return !words || [h.id, where(h), h.street, h.corner, h.notes].join(' ').toLowerCase().includes(words);
+  });
+}
+function registerRow(h) {
+  const now = condition(h), last = now.check, tick = task => last ? (last[task] ? '<span class="yes">✓</span>' : '<span class="no">–</span>') : '';
+  return html`
+    <tr class="click" data-open="${esc(h.id)}" data-key="${esc(h.id)}" tabindex="0"><td><b>${esc(h.id)}</b></td><td>${esc(where(h))}${h.confirm && ' <span class="note">(check position)</span>'}</td><td>${pill(now)}</td>
+    <td class="hide-s">${last && dayText(last.date)}</td><td class="hide-s">${tick('flushed')}</td><td class="hide-s">${tick('painted')}</td><td class="hide-s">${tick('marked')}</td></tr>`;
+}
+const intervalCard = () => html`
+  <div class="card" style="margin-top:16px"><h2>Settings</h2><label for="set-m">Check each hydrant every</label>
+  <div class="row"><select id="set-m" style="max-width:220px">${[6, 12, 18, 24, 36].map(m => `<option value="${m}"${checkEveryMonths() === m ? ' selected' : ''}>${m} months</option>`)}</select></div>
+  <p class="note">Hydrants turn yellow 3 months before they are due and grey once overdue. Fault emails go to the CSO and Captain addresses in Personnel / Admin &gt; Settings.</p></div>`;
+
+function faultRow(h) {
+  const { colour, check } = condition(h);
+  return html`
+    <div class="li" data-key="${esc(h.id)}">${dot(colour)}<span class="sp"><b>${esc(h.id)}</b> · ${esc(where(h))}
+    <small>${dayText(check.date)}${check.by && ' · ' + esc(check.by)}${check.flow && check.flow !== 'Good' && ' · Flow: ' + esc(check.flow)}${check.leak && ' · Leaking'}</small>
+    <small style="color:var(--ink)">${esc(check.comments)}</small>${colour === 'red' && reportedLine(check)}</span>
+    <button data-open="${esc(h.id)}" aria-label="Open ${esc(h.id)}">Open</button></div>`;
+}
+const reportedLine = check => check.reported
+  ? `<small class="yes">✓ Reported to Sydney Water ${dayText(check.reported)}${check.ref ? ', ref ' + esc(check.ref) : ''}</small>`
+  : '<small style="color:var(--red);font-weight:600">Not yet reported to Sydney Water</small>';
+
+const crewText = outing => esc((outing.crew || []).join(', '));
+const checksOn = outing => db.checks.filter(c => c.outing === outing.id).length;
+const currentOutingCard = outing => html`
+  <div class="card" data-key="current" style="border-top-color:var(--ok)"><p class="cap" style="color:var(--ok)">Outing in progress</p><p style="margin:0"><b>${dayText(outing.date)}</b>, started ${esc(outing.start)}<br>Crew: ${crewText(outing)}<br>Hydrants checked so far: ${checksOn(outing)}</p>
+  <label for="o-fin">Finish time</label><input id="o-fin" type="time" value="${hm()}" style="max-width:200px"><label for="o-notes">Notes for the duty crew sheet</label><textarea id="o-notes" rows="2">${esc(outing.notes)}</textarea>
+  <div class="row" style="margin-top:10px"><button class="p" data-a="endOut">Finish outing</button></div></div>`;
+const startOutingCard = () => html`
+  <div class="card" data-key="start"><h2>Start an outing</h2><p class="note" style="margin-top:0">Checks recorded on this device while the outing runs are linked to it. Crew strength and man hours are worked out for the duty crew sheet.</p>
+  <label for="o-crew">Crew (one name per line)</label><textarea id="o-crew" rows="3" placeholder="Your name&#10;Other crew">${esc(pref('me'))}</textarea>
+  <div class="row"><div><label for="o-date">Date</label><input id="o-date" type="date" value="${today()}"></div><div><label for="o-start">Start time</label><input id="o-start" type="time" value="${hm()}"></div></div>
+  <div class="row" style="margin-top:12px"><button class="p" data-a="startOut">Start outing</button></div></div>`;
+const outingRow = outing => html`
+  <div class="li" data-key="${outing.id}"><span class="sp"><b>${dayText(outing.date)}</b>, ${esc(outing.start)} to ${esc(outing.finish)}<small>${crewText(outing)}</small>${outing.notes && `<small>${esc(outing.notes)}</small>`}</span>
+  <span style="text-align:right"><b>${checksOn(outing)}</b> hydrants<small>Crew ${esc(outing.strength)} · ${esc(outing.hours)} man hours</small></span></div>`;
+
+// ── Drawing ─────────────────────────────────────────────────────────────────
+
+function render() {
+  workOutConditions();
+  const faulty = withColour('red').length, newTab = ui.tab !== drawnTab, isMap = ui.tab === 'map';
+  const badge = faulty ? ` <span style="background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px">${faulty}</span>` : '';
+  Hub.update(byId('tabs'), TABS.map(([id, name]) => `<button data-tab="${id}" data-key="${id}" class="${ui.tab === id ? 'on' : ''}"${ui.tab === id ? ' aria-current="page"' : ''}>${name}${id === 'faults' ? badge : ''}</button>`).join(''));
+  byId('mapwrap').style.display = isMap ? 'block' : 'none';
+  byId('main').style.display = isMap ? 'none' : 'block';
+  if (isMap) {
+    drawMap();
+    if (newTab) map.invalidateSize(); // the window may have changed size while the map was hidden
+  } else if (newTab) byId('main').innerHTML = SCREENS[ui.tab]();
+  else Hub.update(byId('main'), SCREENS[ui.tab]()); // change only what is different, so typing and scrolling stay
+  drawnTab = ui.tab;
+  if (sheet.isOpen() && open.view === 'hydrant') showHydrant(open.id);
+}
+
+// ── The pop-up: one hydrant, recording a check, or editing a hydrant ────────
+
+const sheet = Hub.dialog(byId('sheet'));
+
+function showSheet(title, markup, view, from) {
+  const refresh = sheet.isOpen() && open.view === view.view && open.id === view.id;
+  byId('s-title').textContent = title;
+  if (refresh) { Hub.update(byId('s-body'), markup); return; }
+  byId('s-body').innerHTML = markup;
+  byId('sheet').querySelector('.pane').scrollTop = 0;
+  open = view;
+  if (sheet.isOpen()) byId('s-close').focus(); else sheet.open(from, byId('s-close'));
+}
+
+function showHydrant(id, from) {
+  const h = hydrant(id);
+  if (!h) { sheet.close(); return; }
+  const now = condition(h), checks = historyOf(h), withPhotos = checks.filter(c => c.photo);
+  showSheet(h.id + ' · ' + where(h), html`
+    <p style="margin:0 0 10px">${pill(now)}${h.status === 'Removed' && ' <span class="pill">Removed from service</span>'}</p>
+    ${withPhotos.length > 0 && latestPhoto(h, withPhotos)}
+    <div class="row" style="margin-bottom:12px"><button class="p" data-a="checkForm" data-x="${esc(h.id)}">Record a check</button>
+    <a href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}" target="_blank" rel="noopener"><button type="button" tabindex="-1">Directions</button></a>
+    ${role === 'exec' && `<button data-a="editH" data-x="${esc(h.id)}">Edit</button>`}</div>
+    ${now.colour === 'red' && reportCard(now.check)}
+    <div class="card"><p class="cap">Details</p><p style="margin:0">${esc(h.street)}${h.num && ', nearest house ' + esc(h.num)}${h.corner && ', corner of ' + esc(h.corner)}<br>
+    <span class="note">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)}${h.reg2025 && ' · On the 2025 street walk list'}</span></p>
+    ${h.confirm && '<p class="note" style="margin:6px 0 0">Position from the 2020 map is a little off the road. Check it next visit.</p>'}${h.notes && `<p style="margin:6px 0 0">${esc(h.notes)}</p>`}</div>
+    <div class="card"><p class="cap">History (${checks.length})</p>${checks.length ? checks.map(historyItem) : '<p class="note" style="margin:0">No checks recorded yet.</p>'}</div>`,
+  { view: 'hydrant', id: h.id }, from);
+}
+/** A photo that shows full size when tapped. Drive sends it at the width asked for. */
+const picture = (value, width, attributes) => `<img src="${esc(TH.photoSrc(value, width))}" data-photo="${esc(value)}" onerror="thPhotoFallback(this)" tabindex="0" role="button" ${attributes}>`;
+const latestPhoto = (h, [last, ...more]) => html`
+  <figure class="hero">${picture(last.photo, 1000, `alt="Latest photo of ${esc(h.id)}"`)}
+  <p>📷 Latest photo, ${dayText(last.date)}${last.by && ' · ' + esc(last.by)}${more.length > 0 && ' · ' + (more.length + 1) + ' photos in the history below'}. Tap to enlarge.</p></figure>`;
+const reportCard = check => html`
+  <div class="card" style="border-top-color:var(--red)"><p class="cap">Report to Sydney Water</p>
+  ${check.reported ? `<p style="margin:0">✓ Reported ${dayText(check.reported)}${check.ref ? ', reference <b>' + esc(check.ref) + '</b>' : ''}.</p>` : '<p style="margin:0 0 6px">Not reported yet. After reporting it, add the date and reference here.</p>'}
+  <div class="row"><div><label for="r-date">Date reported</label><input id="r-date" type="date" value="${esc(check.reported || today())}"></div><div><label for="r-ref">Sydney Water reference</label><input id="r-ref" value="${esc(check.ref)}" placeholder="Optional"></div></div>
+  <div class="row" style="margin-top:10px"><button data-a="saveRep" data-x="${check.id}">${check.reported ? 'Update' : 'Mark as reported'}</button></div></div>`;
+function historyItem(check) {
+  const done = SETTINGS.tasks.filter(t => check[t.id]).map(t => t.text.replace(/ \(.*\)/, '')).join(', ');
+  return html`
+    <div class="hist" data-key="${check.id}" style="border-left-color:var(--s-${RESULT_COLOUR[check.result] || 'green'})"><b>${dayText(check.date)} · ${esc(check.result)}</b>${check.by && `<p class="note">${esc(check.by)}</p>`}
+    <p>${esc(done || 'No tasks ticked')}. Flow: ${esc(check.flow || 'Not tested')}${check.leak && '. <b>Leaking</b>'}.</p>${check.comments && `<p>${esc(check.comments)}</p>`}
+    ${check.photo && picture(check.photo, 200, 'class="th" loading="lazy" alt="Photo of the hydrant"')}
+    ${check.result === 'Faulty' && check.reported && `<p class="note">Reported to Sydney Water ${dayText(check.reported)}${check.ref ? ', ref ' + esc(check.ref) : ''}</p>`}</div>`;
+}
+
+// Recording a check
+
+function showCheckForm(id) {
+  const h = hydrant(id), outing = currentOuting();
+  photo = '';
+  const choices = (name, list) => list.map(([value, text, checked]) => `<label><input type="radio" name="${name}" value="${value}"${checked ? ' checked' : ''}> ${text}</label>`).join('');
+  const upload = (inputId, extra, text) => `<label class="chip" style="display:inline-flex;width:auto" tabindex="0" role="button">${text}<input type="file" accept="image/*"${extra} id="${inputId}" data-pick="1" hidden></label>`;
+  showSheet('Check ' + h.id + ' · ' + where(h), html`
+    ${outing && `<div class="info">Part of today's outing (${crewText(outing)}).</div>`}
+    <form id="f-check"><div class="row"><div style="flex:1 1 150px"><label for="c-date">Date</label><input id="c-date" type="date" value="${today()}" max="${today()}" required></div>
+    <div style="flex:2 1 220px"><label for="c-by">Checked by</label><input id="c-by" value="${outing ? crewText(outing) : esc(pref('me'))}" list="dl-n2" placeholder="Names" required></div></div>
+    <span class="lab" id="l-done">What was done</span><div class="chips" role="group" aria-labelledby="l-done">${SETTINGS.tasks.map(t => `<label class="chip"><input type="checkbox" id="c-${t.id}"${t.id === 'located' ? ' checked' : ''}> ${esc(t.text)}</label>`)}</div>
+    <span class="lab" id="l-flow">Water flow</span><div class="seg" role="radiogroup" aria-labelledby="l-flow">${choices('c-flow', SETTINGS.flow.map(f => [f, f, f === 'Not tested']))}</div>
+    <span class="lab" id="l-leak">Any leaks?</span><div class="seg" role="radiogroup" aria-labelledby="l-leak">${choices('c-leak', [['0', 'No', true], ['1', 'Yes, leaking']])}</div>
+    <span class="lab" id="l-result">Result</span><div class="seg" id="c-res" role="radiogroup" aria-labelledby="l-result">${choices('c-result', Object.keys(RESULT_COLOUR).map(r => [r, dot(RESULT_COLOUR[r]) + (r === 'Faulty' ? 'Faulty: report to Sydney Water' : r)]))}</div>
+    <p class="note" id="c-hint" style="margin:6px 0 0"></p>
+    <label for="c-com">Comments</label><textarea id="c-com" rows="3" placeholder="What did you find? Needed for Needs work or Faulty."></textarea>
+    <span class="lab">Photo (optional)</span><p class="note" style="margin:0 0 6px">The latest photo shows at the top of this hydrant for the next crew, so a wide shot showing where it sits helps.</p>
+    <div class="row">${upload('c-photo', ' capture="environment"', '📷 <span id="c-phl">Take a photo</span>')}${upload('c-photo2', '', '🖼️ Choose from photos')}</div><div id="c-phv"></div>
+    <div class="row" style="margin-top:16px"><button type="button" data-a="backH" data-x="${esc(h.id)}">Cancel</button><span class="sp"></span><button class="p" type="submit" id="c-save">Save check</button></div>
+    <datalist id="dl-n2">${memberNames().map(n => `<option value="${esc(n)}">`)}</datalist></form>`,
+  { view: 'check', id: h.id });
+}
+const chosen = name => (document.querySelector(`[name=${name}]:checked`) || {}).value;
+function showHint() {
+  const result = chosen('c-result'), noWater = chosen('c-flow') === 'No water' || chosen('c-leak') === '1';
+  byId('c-hint').textContent = noWater && (!result || result === 'Good') ? 'No water or a leak usually means Faulty: report to Sydney Water.'
+    : result && result !== 'Good' ? 'Describe the problem under Comments.' : '';
+}
+
+async function saveCheck() {
+  const id = open.id, form = byId('f-check'), result = chosen('c-result'), comments = byId('c-com').value.trim(), by = byId('c-by').value.trim(), outing = currentOuting();
+  if (!result) { toast('Choose a result: Good, Needs work or Faulty'); return; }
+  if (result !== 'Good' && !comments) { toast('Describe the problem under Comments'); byId('c-com').focus(); return; }
+  if (!by) { toast('Add who did the check'); return; }
+  const check = {
+    id: Hub.newId(), hid: id, date: byId('c-date').value || today(), by, outing: outing ? outing.id : null,
+    flow: chosen('c-flow'), leak: chosen('c-leak') === '1', result, comments, photo, reported: '', ref: '',
+    ...Object.fromEntries(SETTINGS.tasks.map(t => [t.id, byId('c-' + t.id).checked]))
+  };
+  if (photo && LIVE) {
+    const button = byId('c-save');
+    button.disabled = true;
+    toast('Uploading the photo…');
+    try { check.photo = await TH.uploadPhoto(photo, id + ' ' + check.date); } catch (e) {
+      button.disabled = false;
+      toast('The photo didn\'t upload. Remove it or try again.');
+      return;
+    }
+  }
+  if (!outing) pref('me', by.split(',')[0].trim());
+  db.checks.push(check);
+  if (form.isConnected) sheet.close(); // unless someone has moved on to another hydrant meanwhile
+  changed();
+  toast(id + ' saved: ' + result + (result === 'Faulty' ? emailNote() : ''));
+}
+/** Emails are only previews for now: see EMAIL_PREVIEW_ONLY in Code.gs. */
+function emailNote() {
+  if (!LIVE) return '';
+  return navigator.onLine ? '. An email to the CSO and Captain was added to Email previews.' : '. An email to the CSO and Captain will be added to Email previews.';
+}
+
+async function choosePhoto(input) {
+  const file = input.files[0], form = byId('f-check');
+  if (!file) return;
+  try {
+    const small = await Hub.shrinkPhoto(file, LIVE ? 1000 : 500), taken = await dayTaken(file);
+    if (!form.isConnected) return;
+    photo = small;
+    byId('c-phv').innerHTML = `<img class="th" src="${photo}" data-photo="${photo}" tabindex="0" role="button" alt="Photo to attach"><button type="button" data-a="phRemove" style="min-height:36px;padding:4px 10px;margin-top:6px">Remove photo</button>`;
+    byId('c-phl').textContent = 'Retake photo';
+    const date = byId('c-date');
+    if (taken && date.value === today() && taken < today()) {
+      date.value = taken;
+      toast('Check date set to ' + dayText(taken) + ', when the photo was taken. Change it if that\'s wrong.');
+    }
+  } catch (e) { toast('That photo couldn\'t be read. Try another.'); }
+  input.value = ''; // so the same photo can be chosen again
+}
+/** The day a photo was taken, such as "2027-03-14", or '' if it isn't known. */
+async function dayTaken(file) {
+  let day = '';
+  try { day = cameraDate(new DataView(await file.slice(0, 262144).arrayBuffer())); } catch (e) {} // a damaged or unusual file
+  return day || (file.lastModified ? ymd(new Date(file.lastModified)) : '');
+}
+/**
+ * Reads the date a phone camera writes inside a JPEG. The file is a row of blocks. The one that
+ * starts with "Exif" holds numbered tags: 0x9003 is when the photo was taken and 0x0132 when it was
+ * last changed.
+ */
+function cameraDate(data) {
+  const JPEG = 0xFFD8, EXIF_BLOCK = 0xFFE1, EXIF = 0x45786966, MORE_TAGS = 0x8769, TAKEN = 0x9003, CHANGED = 0x0132;
+  if (data.getUint16(0) !== JPEG) return '';
+  let at = 2;
+  while (!(data.getUint16(at) === EXIF_BLOCK && data.getUint32(at + 4) === EXIF)) {
+    if (data.getUint8(at) !== 0xFF) return '';
+    at += 2 + data.getUint16(at + 2); // the next block. Past the end, reading throws and dayTaken carries on.
+  }
+  const start = at + 10, littleEndian = data.getUint16(start) === 0x4949;
+  const short = i => data.getUint16(start + i, littleEndian), long = i => data.getUint32(start + i, littleEndian);
+  const findTag = (list, wanted) => {
+    for (let i = 0; i < short(list); i++) if (short(list + 2 + i * 12) === wanted) return list + 2 + i * 12;
+    return 0;
+  };
+  const main = long(4), more = findTag(main, MORE_TAGS);
+  const tag = (more && findTag(long(more + 8), TAKEN)) || findTag(main, CHANGED);
+  if (!tag) return '';
+  const text = Array.from({ length: 10 }, (_, i) => String.fromCharCode(data.getUint8(start + long(tag + 8) + i))).join('');
+  return /^\d{4}:\d\d:\d\d$/.test(text) ? text.replace(/:/g, '-') : '';
+}
+
+// Adding and editing hydrants (executives)
+
+function showEditForm(id) {
+  const h = id ? hydrant(id) : null, centre = map ? map.getCenter() : MAP_CENTRE, value = field => esc(h ? h[field] : '');
+  showSheet(h ? 'Edit ' + h.id : 'Add a hydrant', html`
+    <form id="f-h"><label for="h-street">Street</label><input id="h-street" required value="${value('street')}" placeholder="e.g. Booralie Road">
+    <div class="row"><div style="flex:1"><label for="h-num">Nearest house no.</label><input id="h-num" value="${value('num')}"></div><div style="flex:2"><label for="h-corner">Corner of</label><input id="h-corner" value="${value('corner')}"></div></div>
+    <div class="row"><div style="flex:1"><label for="h-lat">Latitude</label><input id="h-lat" inputmode="decimal" required value="${h ? h.lat : centre.lat.toFixed(6)}"></div><div style="flex:1"><label for="h-lon">Longitude</label><input id="h-lon" inputmode="decimal" required value="${h ? h.lon : centre.lng.toFixed(6)}"></div></div>
+    <p><button type="button" data-a="hereH">◎ Use my current location</button></p>
+    <label for="h-notes">Notes</label><textarea id="h-notes" rows="2" placeholder="e.g. Under the nature strip, hard to see">${value('notes')}</textarea>
+    ${h && `<label class="chip" style="margin-top:12px"><input type="checkbox" id="h-rem"${h.status === 'Removed' ? ' checked' : ''}> Removed from service (hidden from the map)</label>`}
+    <div class="row" style="margin-top:16px"><button type="button" data-a="${h ? 'backH' : 'closeS'}" data-x="${value('id')}">Cancel</button><span class="sp"></span><button class="p" type="submit">Save</button></div></form>`,
+  { view: 'edit', id });
+}
+function saveHydrant() {
+  const text = id => byId(id).value.trim(), lat = Number(text('h-lat')), lon = Number(text('h-lon'));
+  if (!(lat < -33 && lat > -34.5 && lon > 150 && lon < 152)) { toast('Those coordinates aren\'t near Terrey Hills'); return; }
+  if (!db.hyd.length) db.hyd = startingList();
+  let h = open.id && hydrant(open.id);
+  if (!h) {
+    const highest = Math.max(0, ...db.hyd.map(x => Number(String(x.id).replace(/\D/g, '')) || 0));
+    h = { id: 'TH-' + Hub.pad(highest + 1).padStart(3, '0'), status: 'Active', reg2025: false, confirm: false };
+    db.hyd.push(h);
+  }
+  Object.assign(h, { street: text('h-street'), num: text('h-num'), corner: text('h-corner'), lat, lon, notes: text('h-notes') });
+  if (byId('h-rem')) h.status = byId('h-rem').checked ? 'Removed' : 'Active';
+  changed();
+  showHydrant(h.id);
+  toast(h.id + ' saved');
+}
+
+/** Text starting with = + - or @ could run as a formula in a spreadsheet, so it gets a ' in front. */
+const csvCell = value => {
+  const text = String(value ?? ''), safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(text) ? '\'' + text : text;
+  return '"' + safe.replace(/"/g, '""') + '"';
+};
+function downloadCsv() {
+  const headings = ['ID', 'Street', 'Nearest house', 'Corner of', 'Latitude', 'Longitude', 'Status', 'Last checked', 'Result', 'Checked by', 'Flushed', 'Painted', 'Road marking', 'Flow', 'Leaking', 'Reported to Sydney Water', 'Reference', 'Comments', 'Next due'];
+  const rows = hydrants().map(h => {
+    const now = condition(h), last = now.check, c = last || {}, yes = field => last ? (last[field] ? 'yes' : 'no') : '';
+    return [h.id, h.street, h.num, h.corner, h.lat, h.lon, h.status === 'Removed' ? 'Removed' : COLOURS[now.colour], c.date, c.result, c.by, yes('flushed'), yes('painted'), yes('marked'), c.flow, yes('leak'), c.reported, c.ref, c.comments, now.due];
+  });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([[headings, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  link.download = 'terrey-hills-hydrants-' + today() + '.csv';
+  link.click();
+}
+
+// ── What the buttons do: data-a names the action and data-x says which one ──
+
+const minutes = time => { const [h, m] = time.split(':').map(Number); return h * 60 + m; };
+
+const ACTIONS = {
+  layer() {
+    const aerial = map.hasLayer(streetMap);
+    (aerial ? streetMap : aerialMap).remove();
+    (aerial ? aerialMap : streetMap).addTo(map);
+    byId('m-layer').textContent = aerial ? 'Street map' : 'Aerial';
+  },
+  myPlace: () => locate(p => map.setView([p.lat, p.lon], 18)),
+  findme: () => locate(() => { if (ui.tab === 'near') render(); }),
+
+  checkForm: showCheckForm,
+  backH: x => showHydrant(x),
+  closeS: () => sheet.close(),
+  editH: showEditForm,
+  addH: () => showEditForm(null),
+  csv: downloadCsv,
+  hereH: () => locate(p => {
+    if (!byId('h-lat')) return;
+    byId('h-lat').value = p.lat.toFixed(6);
+    byId('h-lon').value = p.lon.toFixed(6);
+    toast('Location set (accurate to about ' + Math.round(p.acc) + ' m)');
+  }),
+  phRemove() { photo = ''; byId('c-phv').innerHTML = ''; byId('c-phl').textContent = 'Take a photo'; },
+
+  saveRep(x) {
+    const check = db.checks.find(c => c.id === Number(x));
+    if (!check) return;
+    Object.assign(check, { reported: byId('r-date').value || today(), ref: byId('r-ref').value.trim() });
+    changed();
+    toast('Marked as reported to Sydney Water');
+  },
+
+  startOut() {
+    const crew = byId('o-crew').value.split(/\n|,/).map(name => name.trim()).filter(Boolean);
+    if (!crew.length) { toast('Add the crew names first'); return; }
+    const outing = { id: Hub.newId(), date: byId('o-date').value || today(), start: byId('o-start').value || hm(), finish: '', crew, strength: crew.length, hours: 0, notes: '' };
+    db.outings.push(outing);
+    pref('outing', String(outing.id));
+    pref('me', crew[0]);
+    changed();
+    toast('Outing started. Checks you record now are linked to it.');
+  },
+  endOut() {
+    const outing = currentOuting(), finish = byId('o-fin').value || hm(), strength = (outing.crew || []).length;
+    const length = (minutes(finish) - minutes(outing.start) + 1440) % 1440; // past midnight still counts
+    Object.assign(outing, { finish, notes: byId('o-notes').value.trim(), strength, hours: Math.round(strength * length / 60 * 4) / 4 }); // to the quarter hour
+    pref('outing', '');
+    changed();
+    toast('Outing finished: crew ' + strength + ', ' + outing.hours + ' man hours');
+  }
+};
+function setMonths(value) {
+  let setting = db.settings.find(s => s.id === 'hydrant.months');
+  if (!setting) db.settings.push(setting = { id: 'hydrant.months', value: '' });
+  setting.value = value;
+  changed();
+  toast('Check interval set to ' + value + ' months');
+}
+
+// The full-size photo
+const zoom = Hub.dialog(byId('zoom'));
+function showPhoto(small) {
+  byId('zoom').innerHTML = `<img src="${esc(TH.photoSrc(small.dataset.photo))}" onerror="thPhotoFallback(this)" alt="Photo, full size" tabindex="0">`;
+  zoom.open(small, byId('zoom').firstChild);
+}
+
+document.addEventListener('click', e => {
+  const on = selector => e.target.closest(selector);
+  if (on('#zoom')) { zoom.close(); return; }
+  if (e.target.id === 's-close' || e.target.id === 'sheet') { sheet.close(); return; }
+  if (e.target.dataset.photo) { showPhoto(e.target); return; }
+  if (on('[data-tab]')) { ui.tab = on('[data-tab]').dataset.tab; window.history.replaceState(null, '', '#' + ui.tab); render(); scrollTo(0, 0); return; }
+  if (on('[data-leg]')) { const colour = on('[data-leg]').dataset.leg; ui.hidden[colour] = !ui.hidden[colour]; drawMap(); return; }
+  if (on('[data-open]')) { showHydrant(on('[data-open]').dataset.open, on('[data-open]')); return; }
+  if (on('[data-a]')) ACTIONS[on('[data-a]').dataset.a](on('[data-a]').dataset.x);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){const z=document.querySelector('.zoom');if(z){z.remove();return}if(sheetOpen)closeSheet()}});
-document.addEventListener('submit',e=>{if(e.target.id==='f-check')saveCheck(e);else if(e.target.id==='f-h')saveH(e)});
-document.addEventListener('input',e=>{if(e.target.id==='f-q'){filt.q=e.target.value;const p=e.target.selectionStart;render();const i=$('f-q');i.focus();i.setSelectionRange(p,p)}});
-document.addEventListener('change',async e=>{
-  const id=e.target.id;
-  if(id==='f-st'){filt.st=e.target.value;render()}else if(id==='f-street'){filt.street=e.target.value;render()}
-  else if(id==='set-m')A.setMonths(e.target.value);
-  else if(e.target.name==='c-flow'||e.target.name==='c-leak'||e.target.name==='c-result')hint();
-  else if(id==='c-photo'&&e.target.files[0]){try{photo=await shrink(e.target.files[0]);$('c-phv').innerHTML='<img class="th" src="'+photo+'" alt="Photo to attach">';$('c-phl').textContent='Retake photo'}catch(x){toast('That photo couldn\'t be read. Try another.')}}
+document.addEventListener('keydown', e => {
+  // Rows and pictures that work like buttons
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]:not(button),tr.click,#zoom img')) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'f-check') saveCheck();
+  if (e.target.id === 'f-h') saveHydrant();
+});
+document.addEventListener('input', e => { if (e.target.id === 'f-q') { ui.search = e.target.value; render(); } });
+document.addEventListener('change', e => {
+  const { id, name, value, dataset } = e.target;
+  if (id === 'f-st') { ui.colour = value; render(); }
+  if (id === 'f-street') { ui.street = value; render(); }
+  if (id === 'set-m') setMonths(value);
+  if (/^c-(flow|leak|result)$/.test(name)) showHint();
+  if (dataset.pick) choosePhoto(e.target);
 });
 
-// ── Saving ──────────────────────────────────────────────────
-const KEY='th.hydrants.v1';
-function save(){
-  if(LIVE){if(store)store.changed();return}
-  try{localStorage.setItem(KEY,JSON.stringify({hyd:db.hyd,checks:db.checks,outings:db.outings,settings:db.settings}))}catch(e){toast('This device is out of storage space')}
+// ── Live: the brigade's Google Sheet ────────────────────────────────────────
+
+function fromSheet(data) {
+  db = {
+    hyd: (data.Hydrants || []).map(h => ({ status: 'Active', notes: '', num: '', corner: '', ...h, lat: Number(h.lat), lon: Number(h.lon) })).sort((a, b) => String(a.id).localeCompare(String(b.id))),
+    checks: data.HydrantChecks || [], outings: data.HydrantOutings || [], settings: data.Settings || [], members: data.Members || []
+  };
 }
-function demoData(){
-  // Made-up sample checks so the demo shows every colour. Never used once the hub is connected.
-  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const names=['Alex Morgan','Casey Nguyen','Jordan Lee','Priya Nair','Sam Ortiz'];const checks=[];const t=new Date();
-  SEED.forEach((h,i)=>{const r=rnd();if(r<.3)return;const ago=Math.floor(rnd()*30);const d=new Date(t.getFullYear(),t.getMonth()-ago,1+Math.floor(rnd()*27));
-    let res='Good';const q=rnd();if(q<.04)res='Faulty';else if(q<.1)res='Needs work';
-    checks.push({id:d.getTime()+i,hid:h.id,date:ymd(d),by:names[i%5]+', '+names[(i+2)%5],outing:null,located:true,cleared:true,cleaned:rnd()>.2,flushed:res!=='Faulty',painted:res==='Good'&&rnd()>.15,marked:rnd()>.4,
-      flow:res==='Faulty'?'No water':res==='Needs work'?'Poor':'Good',leak:res==='Faulty'&&rnd()>.5,result:res,comments:res==='Faulty'?'Spindle seized, standpipe won\'t open the valve.':res==='Needs work'?'Cover buried under mulch, needs repainting.':'',photo:'',reported:res==='Faulty'&&rnd()>.5?ymd(new Date(d.getTime()+3*864e5)):'',ref:'',})});
-  return{hyd:SEED.map(x=>Object.assign({},x)),checks,outings:[],settings:[]};
+const toSheet = () => ({ Hydrants: db.hyd, HydrantChecks: db.checks, HydrantOutings: db.outings, Settings: db.settings });
+function afterSheet(info) {
+  role = info.role;
+  if (!db.hyd.length && role === 'exec') {
+    db.hyd = startingList();
+    store.changed();
+    toast('Loaded ' + db.hyd.length + ' hydrants into the brigade sheet');
+  }
+  render();
 }
-function fromSheet(d){
-  db.hyd=(d.Hydrants||[]).map(h=>Object.assign({status:'Active',notes:'',num:'',corner:''},h,{lat:Number(h.lat),lon:Number(h.lon)})).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
-  db.checks=(d.HydrantChecks||[]).map(c=>Object.assign({},c,{id:Number(c.id),outing:c.outing==null||c.outing===''?null:Number(c.outing)}));
-  db.outings=(d.HydrantOutings||[]).map(o=>Object.assign({crew:[]},o,{id:Number(o.id)}));
-  db.settings=d.Settings||[];db.members=d.Members||[];
+
+async function startLive() {
+  byId('main').style.display = 'block';
+  byId('main').innerHTML = '<p style="padding:20px">Loading the hydrants…</p>';
+  if (!TH.code()) await TH.askCode({ text: 'Type the brigade access code. This device remembers it.' });
+  store = TH.store({
+    tables: ['Members', 'Settings', 'Hydrants', 'HydrantChecks', 'HydrantOutings'], read: toSheet, write: fromSheet, after: afterSheet, interval: 30000,
+    writable: r => r === 'exec' ? ['Hydrants', 'HydrantChecks', 'HydrantOutings', 'Settings'] : ['HydrantChecks', 'HydrantOutings'],
+    onRejected: (rejected, problems) => toast(problems && problems[0] && !/executive access code/.test(problems[0].why) ? 'Not saved: ' + problems[0].why : 'Some changes weren\'t allowed for this access code'),
+    onAuth: () => location.reload()
+  });
+  try { await store.start(); } catch (e) {
+    if (e.auth) { TH.signOut(); location.reload(); return; }
+    byId('main').innerHTML = '<div class="card" style="margin:20px"><b>Can\'t reach the brigade sheet.</b><p>Check the internet connection, then reload the page.</p></div>';
+  }
 }
-const toSheet=()=>({Hydrants:db.hyd,HydrantChecks:db.checks,HydrantOutings:db.outings,Settings:db.settings});
-async function liveStart(){
-  $('main').style.display='block';$('main').innerHTML='<p style="padding:20px">Loading the hydrants…</p>';
-  if(!TH.code())await TH.askCode({text:'Type the brigade access code. This device remembers it.'});
-  store=TH.store({tables:['Members','Settings','Hydrants','HydrantChecks','HydrantOutings'],read:toSheet,write:fromSheet,
-    writable:r=>r==='exec'?['Hydrants','HydrantChecks','HydrantOutings','Settings']:['HydrantChecks','HydrantOutings'],interval:30000,
-    after:info=>{role=info.role;
-      if(!db.hyd.length&&role==='exec'){db.hyd=SEED.map(x=>Object.assign({},x));store.changed();toast('Loaded '+SEED.length+' hydrants into the brigade sheet')}
-      const a=document.activeElement;if(info.first||!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},
-    onRejected:()=>toast('Some changes weren\'t allowed for this access code'),onAuth:()=>location.reload()});
-  try{await store.start()}catch(e){if(e.auth){TH.signOut();location.reload();return}$('main').innerHTML='<div class="card" style="margin:20px"><b>Can\'t reach the brigade sheet.</b><p>Check the internet connection, then reload the page.</p></div>'}
+
+// ── Demo: made-up checks that show every colour, kept on this device ────────
+
+function sampleChecks() {
+  let state = 7;
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647; // the same "random" checks every time
+  const [year, month] = today().split('-').map(Number), checks = [];
+  STARTING_LIST.forEach((h, i) => {
+    if (random() < 0.3) return;
+    const monthsAgo = Math.floor(random() * 30), when = Hub.fromSydney(year, month - monthsAgo, 1 + Math.floor(random() * 27)), date = ymd(when), luck = random();
+    const result = luck < 0.04 ? 'Faulty' : luck < 0.1 ? 'Needs work' : 'Good', faulty = result === 'Faulty', needsWork = result === 'Needs work';
+    checks.push({
+      id: when.getTime() + i, hid: h.id, date, by: DEMO_NAMES[i % 5] + ', ' + DEMO_NAMES[(i + 2) % 5], outing: null, located: true, cleared: true,
+      cleaned: random() > 0.2, flushed: !faulty, painted: result === 'Good' && random() > 0.15, marked: random() > 0.4,
+      flow: faulty ? 'No water' : needsWork ? 'Poor' : 'Good', leak: faulty && random() > 0.5, result,
+      comments: faulty ? 'Spindle seized, standpipe won\'t open the valve.' : needsWork ? 'Cover buried under mulch, needs repainting.' : '',
+      photo: '', reported: faulty && random() > 0.5 ? Hub.addDays(date, 3) : '', ref: ''
+    });
+  });
+  return checks;
 }
-const h0=location.hash.slice(1);if(TABS.some(t=>t[0]===h0))tab=h0;
-if(LIVE)liveStart();
-else{try{const s=JSON.parse(localStorage.getItem(KEY)||'null');db=Object.assign(db,s||demoData())}catch(e){db=Object.assign(db,demoData())}
-  db.members=['Alex Morgan','Casey Nguyen','Jordan Lee','Priya Nair','Sam Ortiz'].map(n=>({name:n}));if(!localStorage.getItem(KEY))save();render()}
+function startDemo() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {}
+  Object.assign(db, saved || { hyd: startingList(), checks: sampleChecks() }, { members: DEMO_NAMES.map(name => ({ name })) });
+  if (!saved) save();
+  render();
+}
+
+const linkedTab = location.hash.slice(1);
+if (TABS.some(([id]) => id === linkedTab)) ui.tab = linkedTab;
+if (LIVE) startLive(); else startDemo();
 }
 </script>
 </body>
