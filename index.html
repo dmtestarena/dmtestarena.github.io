@@ -24,6 +24,7 @@ main{max-width:720px;margin:auto;padding:22px max(16px,4vw) 40px}
 .tile:hover{transform:translateY(-2px)}
 .tile:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .tile.g{border-top-color:var(--gold)}
+.wide{grid-column:1/-1}
 .ic{font-size:44px;line-height:1;display:block;height:52px}
 .tile b{display:block;font:600 clamp(19px,4.6vw,25px)/1.15 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-top:12px}
 .tile i{display:block;font:italic 400 clamp(14px,3.3vw,17px)/1.3 "Source Serif 4",Georgia,serif;color:var(--mute);margin-top:8px}
@@ -66,6 +67,7 @@ a.p{background:var(--red);color:#fff;display:inline-flex;align-items:center;min-
     <a class="tile" href="new-member.html"><span class="ic" aria-hidden="true">🆕</span><b>New Member</b><i>Onboarding &amp; induction</i></a>
     <button class="tile" data-open="ops" aria-haspopup="dialog"><span class="ic" aria-hidden="true">🧰</span><b>Ops Tools</b><i>Hydrants, crews &amp; trails</i></button>
     <button class="tile g" data-open="admin" aria-haspopup="dialog"><span class="lock" role="img" aria-label="Restricted">🔒</span><span class="ic" aria-hidden="true">👥</span><b>Personnel / Admin</b><i>Restricted brigade records</i></button>
+    <a class="tile wide" href="calendar.html"><span class="ic" aria-hidden="true">📅</span><b>Calendar</b><i>Brigade events &amp; key dates</i></a>
   </div>
 
   <div class="links">USEFUL LINKS</div>

@@ -225,7 +225,7 @@ const applianceNames = event => event.vehicles.map(id => esc(appliance(id).name)
 const seatsIn = event => Object.entries(event.assign).flatMap(([truck, seats]) =>
   Object.entries(seats || {}).filter(([, id]) => id).map(([seat, id]) => ({ truck, seat, id })));
 const currentEvent = () => db.events.find(e => e.id === ui.ev);
-const upcomingEvents = () => db.events.filter(e => e.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
+const upcomingEvents = () => db.events.filter(e => e.date >= today() && !e.cancelled).sort((a, b) => a.date.localeCompare(b.date));
 /** The crew has gone to the FCC, so members can't change their availability. */
 const isCrewPicked = event => event.status === 'submitted' || event.status === 'committed';
 const saidYes = event => event.selfAvail.filter(id => member(id) && member(id).status === 'Active');
@@ -238,13 +238,16 @@ function crewMember(event, id) {
   return { name: left ? left.name : (event.names || {})[id] || 'Former member', detail: '' };
 }
 
+/** Crews that went. A cancelled one didn't, even if its crew was final. */
+const wentAhead = event => event.status === 'committed' && !event.cancelled;
 /** How many of the last 5 committed crews each member was in, by member ID. */
 function recentDeployments() {
   const count = {};
-  db.events.filter(e => e.status === 'committed').sort((a, b) => a.date.localeCompare(b.date)).slice(-5)
+  db.events.filter(wentAhead).sort((a, b) => a.date.localeCompare(b.date)).slice(-5)
     .forEach(e => seatsIn(e).forEach(s => { count[s.id] = (count[s.id] || 0) + 1; }));
   return count;
 }
+const CANCELLED_TAG = '<span class="tag">Cancelled</span>'; // events are cancelled on the calendar page
 const deploymentDot = n => `<span class="dot ${n >= 4 ? 'd2' : n >= 2 ? 'd1' : 'd0'}"></span>`;
 
 // ── Emails ──────────────────────────────────────────────────────────────────
@@ -404,7 +407,7 @@ function mySeats(me) {
   if (!mine.length) return '<p class="mute">You\'re not on a crew in the last 30 days.</p>';
   return html`<div class="list">${mine.map(s => {
     const committed = s.event.status === 'committed';
-    return html`<div><div class="who"><b>${esc(appliance(s.truck).name)}, ${esc(s.seat)}</b><span class="small mute">${esc(s.event.name)} · ${shortDay(s.event.date)}</span></div><span class="tag ${committed ? 'o' : 'w'}">${committed ? 'Committed' : 'Draft'}</span></div>`;
+    return html`<div><div class="who"><b>${esc(appliance(s.truck).name)}, ${esc(s.seat)}</b><span class="small mute">${esc(s.event.name)} · ${shortDay(s.event.date)}</span></div>${s.event.cancelled ? CANCELLED_TAG : `<span class="tag ${committed ? 'o' : 'w'}">${committed ? 'Committed' : 'Draft'}</span>`}</div>`;
   })}</div>`;
 }
 
@@ -528,7 +531,7 @@ views.crews = () => {
   const events = db.events.slice().sort((a, b) => b.date.localeCompare(a.date)), gone = recentDeployments();
   const members = activeMembers().sort((a, b) => (gone[b.id] || 0) - (gone[a.id] || 0) || byName(a, b));
   return html`<div class="row" style="margin-bottom:14px"><h1 class="sp">Crews</h1><button class="p" data-a="newEv">New event</button></div>
-    <div class="card"><div class="list">${events.map(e => html`<div data-key="event${e.id}"><div class="who"><b>${esc(e.name)}</b><span class="small mute">${esc(e.type)} · ${shortDay(e.date)} · ${applianceNames(e)}</span></div>${STATUS_TAGS[e.status]}<button class="s" data-a="openEv" data-x="${e.id}" aria-label="Open ${esc(e.name)}">Open</button></div>`)}</div></div>
+    <div class="card"><div class="list">${events.map(e => html`<div data-key="event${e.id}"><div class="who"><b>${esc(e.name)}</b><span class="small mute">${esc(e.type)} · ${shortDay(e.date)} · ${applianceNames(e)}</span></div>${e.cancelled ? CANCELLED_TAG : STATUS_TAGS[e.status]}<button class="s" data-a="openEv" data-x="${e.id}" aria-label="Open ${esc(e.name)}">Open</button></div>`)}</div></div>
     <div class="card"><h2>Who has gone lately</h2><p class="note">Deployments in the last 5 committed events. Green 0 to 1, yellow 2 to 3, red 4 or more.</p>
       <div class="chips">${members.map(m => `<span class="tag">${deploymentDot(gone[m.id] || 0)} ${esc(m.name)} ${gone[m.id] || 0}</span>`)}</div></div>`;
 };
@@ -536,7 +539,7 @@ views.crews = () => {
 /** A crew that has been sent or committed always opens at the review step, even if someone else sent it just now. */
 function crewStep() {
   const event = currentEvent();
-  return !event ? 0 : isCrewPicked(event) ? 3 : ui.step;
+  return !event ? 0 : isCrewPicked(event) || event.cancelled ? 3 : ui.step;
 }
 function crewHeading(event, step) {
   return html`<div class="row" style="margin-bottom:10px"><button class="s" data-a="evBack">← All events</button><h1 class="sp">${esc(event ? event.name : 'New event')}</h1></div>
@@ -605,6 +608,7 @@ function reviewStep(event) {
     </div></div>`;
 }
 function sendOptions(event) {
+  if (event.cancelled) return `<p>${CANCELLED_TAG}</p>`;
   if (event.status === 'committed') return `<p><span class="tag o">Committed</span> Logged to deployment history. Approved by ${esc(event.approver)}.</p>`;
   if (event.status === 'submitted') return `<p><span class="tag">Sent to FCC</span> Approved by ${esc(event.approver)}.</p><button class="g" style="width:100%" data-a="commit">Crew is final: commit</button>`;
   const approvers = db.members.filter(m => BRIGADE.APPROVERS.includes(m.role)).map(m => m.name);
@@ -668,7 +672,7 @@ function votingRows(year) {
   // Signing in twice for the same thing on one day counts once. Each incident call counts.
   db.attendance.forEach(v => add(Number(v.mid), v.act, v.date, !VOTING.countEveryTime.includes(v.act)));
   // Committed strike team crews are deployments too, unless the member also signed in for one that day.
-  db.events.filter(e => e.status === 'committed' && e.type.includes(VOTING.committedCrewType))
+  db.events.filter(e => wentAhead(e) && e.type.includes(VOTING.committedCrewType))
     .forEach(e => seatsIn(e).forEach(s => add(Number(s.id), VOTING.committedCrewActivity, e.date, true)));
   return db.members.map(m => {
     const mine = counted.map(activity => (counts[m.id] || {})[activity] || 0);
@@ -876,13 +880,14 @@ const actions = {
     const event = currentEvent();
     if (!event) { ui.ev = null; render(); toast(GONE); return; }
     ui.step = event.status !== 'draft' ? 3 : event.available.length ? 2 : 1;
-    if (event.status === 'draft' && !event.available.length) event.available = saidYes(event);
+    if (event.status === 'draft' && !event.cancelled && !event.available.length) event.available = saidYes(event);
     saveAndRender(); scrollTo(0, 0);
   },
   evBack() { ui.ev = null; render(); },
   tgVeh(id) { ui.trucks = ui.trucks.includes(id) ? ui.trucks.filter(x => x !== id) : ui.trucks.concat(id); render(); },
   step(x) {
     const event = currentEvent(), step = Number(x);
+    if (event.cancelled) { toast('This event is cancelled, so its crew can\'t be changed.'); return; }
     if (step < 3 && event.status === 'committed') { toast('This crew is committed, so it is locked.'); return; }
     if (step < 3 && event.status === 'submitted') {
       event.approver = '';
@@ -915,7 +920,10 @@ const actions = {
     saveAndRender(); toast('Crew email previewed for the FCC and officers');
   },
   commit() { currentEvent().status = 'committed'; saveAndRender(); toast('Committed. Added to deployment history.'); },
-  delEv() { openPopup('Delete this event?', `<p>${esc(currentEvent().name)} and its crew will be removed. This can't be undone.</p>` + cancelRow('Delete', 'data-a="doDel"')); },
+  delEv() {
+    if (isCrewPicked(currentEvent())) { toast('The crew has gone to the FCC, so this event can\'t be deleted. Cancel it on the calendar instead.'); return; }
+    openPopup('Delete this event?', `<p>${esc(currentEvent().name)} and its crew will be removed. This can't be undone.</p>` + cancelRow('Delete', 'data-a="doDel"'));
+  },
   doDel() { db.events = db.events.filter(e => e.id !== ui.ev); ui.ev = null; popup.close(); saveAndRender(); toast('Event deleted'); },
 
   // Attendance and voting
@@ -1110,9 +1118,14 @@ function openLinkedView() {
   if (ui.locked) Object.assign(ui, { mode: 'kiosk', tab: '' });
   else if (mode) Object.assign(ui, { mode, tab: firstTab(mode), ev: null, kSel: null });
 }
+/** The calendar links to one crew: hub.html#crew-123 */
+function openLinkedCrew() {
+  const link = /^#crew-(\d+)$/.exec(location.hash);
+  if (link && !ui.locked && isExecRole()) actions.openEv(link[1]);
+}
 /** The executive screens need the executive code. */
 function keepMembersOut() { if (role === 'member' && ui.mode === 'exec') Object.assign(ui, { mode: 'member', tab: 'home', ev: null }); }
-addEventListener('hashchange', () => { if (!ui || (LIVE && !role)) return; openLinkedView(); keepMembersOut(); render(); });
+addEventListener('hashchange', () => { if (!ui || (LIVE && !role)) return; openLinkedView(); keepMembersOut(); render(); openLinkedCrew(); });
 
 // ── Demo: sample data kept in this browser ──────────────────────────────────
 
@@ -1128,6 +1141,7 @@ function startDemo() {
   if (!member(ui.me)) ui.me = (db.members[0] || {}).id;
   openLinkedView();
   saveAndRender();
+  openLinkedCrew();
 }
 /** In the live hub the backend does this, in closeOldVisits(). */
 function closeForgottenVisits() {
@@ -1176,6 +1190,7 @@ function afterSheet(info) {
     keepMembersOut();
   }
   render();
+  if (info.first) openLinkedCrew();
 }
 function explainRejected(rejected, problems) {
   const reason = problems && problems[0] && problems[0].why;

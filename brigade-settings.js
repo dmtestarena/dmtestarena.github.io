@@ -111,6 +111,42 @@ window.TH_BRIGADE = {
   // (Also in Code.gs)
   EVENT_TYPES: ['Hazard Reduction', 'Strike Team', 'Hazard Reduction & Strike Team', 'Other'],
 
+  // ── Calendar ──────────────────────────────────────────────────────────────
+  // (All of this is also in Code.gs, except the colour names and codes)
+
+  CALENDAR: {
+    maxUpload: 500, // rows in one spreadsheet
+    // The colours an executive can choose from. light is used with white writing, dark with black.
+    colours: [
+      { id: 'red', name: 'Red', light: '#b8282e', dark: '#ff8a80' },
+      { id: 'orange', name: 'Orange', light: '#ad4a00', dark: '#ffab66' },
+      { id: 'yellow', name: 'Yellow', light: '#766000', dark: '#f2d04b' },
+      { id: 'green', name: 'Green', light: '#2e7d32', dark: '#7fd685' },
+      { id: 'teal', name: 'Teal', light: '#00727a', dark: '#4fd8d0' },
+      { id: 'blue', name: 'Blue', light: '#1d5fb8', dark: '#8cc2ff' },
+      { id: 'navy', name: 'Navy', light: '#2b2f7f', dark: '#adb0ff' },
+      { id: 'purple', name: 'Purple', light: '#7b2fa8', dark: '#d9a3f5' },
+      { id: 'pink', name: 'Pink', light: '#b8246b', dark: '#ff9ccb' },
+      { id: 'brown', name: 'Brown', light: '#6b4423', dark: '#d3a98a' },
+      { id: 'grey', name: 'Grey', light: '#5a5a5a', dark: '#c2bdb5' }
+    ],
+    // The categories a new hub starts with. After that they are kept in the Sheet's Categories tab
+    // and changed on the calendar page, so changing them here does nothing to an existing hub.
+    categories: [
+      { id: 'duty', name: 'Duty crew', colour: 'blue' },
+      { id: 'training', name: 'Training', colour: 'green' },
+      { id: 'meeting', name: 'Meeting', colour: 'purple' },
+      { id: 'hr', name: 'Hazard reduction', colour: 'orange' },
+      { id: 'strike', name: 'Strike team / deployment', colour: 'red' },
+      { id: 'community', name: 'Community engagement', colour: 'teal' },
+      { id: 'social', name: 'Social', colour: 'pink' },
+      { id: 'maintenance', name: 'Maintenance', colour: 'brown' },
+      { id: 'other', name: 'Other', colour: 'grey' }
+    ],
+    // The category an event gets when it is created in Crews, by its type
+    crewCategory: { 'Hazard Reduction': 'hr', 'Strike Team': 'strike', 'Hazard Reduction & Strike Team': 'hr', 'Other': 'other' }
+  },
+
   // ── Hydrants ──────────────────────────────────────────────────────────────
 
   HYDRANTS: {

@@ -329,7 +329,7 @@ const SCREENS = {
     const rows = registerRows(), exec = role === 'exec', streets = [...new Set(hydrants().map(h => h.street))].sort();
     const choice = (value, text, chosen) => `<option value="${esc(value)}"${chosen === value ? ' selected' : ''}>${esc(text)}</option>`;
     return html`${demoNote()}
-      <div class="row" style="margin-bottom:8px"><h1 class="sp" style="margin:0">Hydrant register</h1>${exec && '<button data-a="addH">+ Add hydrant</button>'}<button data-a="csv">Download CSV</button></div>
+      <div class="row" style="margin-bottom:8px"><h1 style="margin:0;flex:1 1 200px">Hydrant register</h1>${exec && '<button data-a="addH">+ Add hydrant</button>'}<button data-a="csv">Download CSV</button></div>
       <div class="counts">${Object.keys(COLOURS).map(c => `<span class="pill">${dot(c)}${COLOURS[c]}: ${withColour(c).length}</span>`)}<span class="pill">Total: ${inService().length}</span></div>
       <div class="filters"><div class="q"><label for="f-q">Search</label><input id="f-q" placeholder="Street, number or ID" value="${esc(ui.search)}"></div>
       <div><label for="f-st">Status</label><select id="f-st"><option value="">All</option>${Object.keys(COLOURS).map(c => choice(c, COLOURS[c], ui.colour))}${choice('removed', 'Removed from service', ui.colour)}</select></div>

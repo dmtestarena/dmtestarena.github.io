@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Terrey Hills Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* The header, tabs, cards, buttons, forms and pop-up match hydrants.html */
+:root{--ok:light-dark(#2e7d32,#7fd685);--info:light-dark(#e8f1fb,#1c2a3a);--infoi:light-dark(#1d4f8c,#a9c8ee);--on:light-dark(#fff,#15120e)}
+#toast{z-index:3000}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#1a1a1a;color:#fff;border-bottom:4px solid var(--red);position:sticky;top:0;z-index:1001}
+.hd{max-width:1100px;margin:auto;padding:10px max(14px,3vw);display:flex;gap:12px;align-items:center}
+.badge{width:42px;height:42px;flex:none;display:block}
+.bt{flex:1}
+.bt b{display:block;font:600 21px/1.1 "Source Serif 4",Georgia,serif}
+.bt span{font:500 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.hub{color:#fff;text-decoration:none;border:1px solid #555;border-radius:10px;padding:8px 12px;font:600 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+nav{background:#1a1a1a;border-bottom:1px solid #333;position:sticky;top:66px;z-index:1000}
+nav div{max-width:1100px;margin:auto;display:flex;overflow-x:auto}
+nav button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;color:#bbb;border-radius:0;min-height:46px;font:600 14px Inter,sans-serif;padding:8px 14px;cursor:pointer}
+nav button.on{color:#fff;border-bottom-color:var(--red)}
+main{max-width:1100px;margin:auto;padding:14px max(14px,3vw) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cap{font:700 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin:0 0 8px}
+h1{margin:4px 0;font:700 24px "Source Serif 4",Georgia,serif}
+h2{margin:0 0 8px;font:700 20px "Source Serif 4",Georgia,serif}
+.note{color:var(--mute);font-size:14px}
+.info{background:var(--info);color:var(--infoi);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.demo{background:light-dark(#fff3e0,#3a2a12);color:light-dark(#7a4a00,#f3c98b);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+label,.lab{display:block;font:700 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:12px 0 6px}
+select,input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;font-weight:600;cursor:pointer}
+button.p{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.chip{display:flex;align-items:center;gap:10px;background:var(--in);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:48px;font:500 15px Inter,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0;margin:0;cursor:pointer}
+.chip input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 13px Inter,sans-serif;border-radius:20px;padding:3px 10px 3px 6px;background:var(--in);border:1px solid var(--line)}
+.tag{display:inline-block;font:600 13px Inter,sans-serif;border-radius:20px;padding:3px 10px;background:var(--in);border:1px solid var(--line);white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none;background:var(--c)}
+#sheet{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+.pane{background:var(--bg);width:100%;max-width:680px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;border-top:6px solid var(--red)}
+@media(min-width:700px){
+#sheet{align-items:center}
+.pane{border-radius:18px}
+}
+.ph{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);z-index:2}
+.ph h2{margin:0;flex:1;overflow-wrap:anywhere}
+.pb{padding:14px 16px 24px;overflow-wrap:anywhere}
+
+/* Calendar */
+.bar{margin-bottom:10px}
+.bar h1{flex:1 1 170px}
+.bar select{width:auto;flex:1 1 200px;max-width:300px}
+.ev{display:block;width:100%;min-height:0;border:1px solid var(--c);border-radius:6px;background:var(--c);color:var(--on);font:600 12px/1.35 Inter,sans-serif;padding:3px 6px;margin-top:3px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.off{background:var(--card);color:var(--ink);text-decoration:line-through}
+.month{border-collapse:collapse;width:100%;table-layout:fixed;background:var(--card);border:1px solid var(--line);margin-bottom:14px}
+.month th{background:var(--in);color:var(--mute);font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px 4px;border:1px solid var(--line)}
+.month td{height:112px;vertical-align:top;padding:4px;border:1px solid var(--line)}
+.month td.out{background:var(--bg)}
+.month td.out .day{color:var(--mute);font-weight:500}
+.day{min-height:28px;min-width:28px;padding:0 6px;border:0;border-radius:14px;background:none;font-size:14px}
+.now .day{background:var(--red);color:#fff}
+.more{width:100%;min-height:0;border:0;background:none;color:var(--ink);padding:3px 6px;font:600 12px/1.35 Inter,sans-serif;text-align:left;text-decoration:underline}
+.item{display:flex;gap:12px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 0;margin-bottom:8px;width:100%;text-align:left;font-weight:400;overflow:hidden}
+.item i{width:8px;margin:-10px 0;background:var(--c);flex:none}
+.item small{display:block;color:var(--mute);font-size:14px}
+.item .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.item.off b{text-decoration:line-through}
+.h{font:700 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin:16px 0 6px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+summary::before{content:"▸";margin-right:8px}
+[open]>summary::before{content:"▾"}
+.key{display:flex;flex-wrap:wrap;gap:8px}
+.li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li small{color:var(--mute);display:block}
+.bad{color:light-dark(#b8282e,#ff8a80);font-weight:600}
+.pick{font:400 15px Inter,sans-serif;text-transform:none;letter-spacing:0;color:var(--ink);margin:0;cursor:pointer}
+.pick input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+@media(max-width:699px){
+.month td{height:74px;padding:2px}
+.month th{letter-spacing:0}
+.month .ev{font-size:10px;padding:2px 3px;border-radius:4px}
+.month .more{font-size:10px;padding:2px 3px}
+}
+</style>
+</head>
+<body>
+<header><div class="hd"><a class="badge" href="index.html" title="Operations Hub"><img class="logo" src="logo.webp" alt="Terrey Hills Brigade logo"></a>
+<div class="bt"><b>Terrey Hills RFB</b><span>Calendar</span></div><a class="hub" href="index.html">⌂ Ops Hub</a></div></header>
+<nav aria-label="Calendar"><div id="tabs"></div></nav>
+<main id="main"><p style="padding:20px">Loading the calendar…</p></main>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title"><div class="pane"><div class="ph"><h2 id="s-title"></h2><button id="s-close" data-a="close">Close</button></div><div class="pb" id="s-body"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="shared.js"></script>
+<script src="brigade-settings.js"></script>
+<script>
+{
+'use strict';
+/* HOW THIS PAGE WORKS
+   db   events (the Calendar tab), categories, and crews (the Events tab, which Crews uses)
+   ui   what is on screen
+   An event that needs a crew has a crewType and vehicles. The backend then makes the crew and keeps
+   both the same: see "Calendar" in Code.gs. This page only ever changes events and categories. */
+
+const { byId, esc, html, ymd, addDays, dateText, newId, isEdited } = Hub;
+const BRIGADE = window.TH_BRIGADE, SETTINGS = BRIGADE.CALENDAR;
+const LIVE = window.TH && TH.live; // false: sample data kept on this device
+const DEMO_KEY = 'th.calendar.v1', HUB_DEMO_KEY = 'thHub.demo.v1';
+const TABS = [['month', 'Month'], ['list', 'List']];
+const SHOWN_PER_DAY = 3; // then "+2 more"
+
+const toast = text => Hub.toast(text, 3500);
+const today = () => ymd();
+const isDate = text => /^\d{4}-\d\d-\d\d$/.test(text || '');
+
+let db = { events: [], categories: [], crews: [] };
+let role = LIVE ? null : 'exec', store = null;
+const ui = { tab: matchMedia('(max-width:699px)').matches ? 'list' : 'month', month: today().slice(0, 7), category: '' };
+let drawn = '';
+let open = null;   // the open pop-up: { view, id }
+let upload = null; // the spreadsheet being looked at
+
+const isExec = () => role === 'exec';
+const eventById = id => db.events.find(e => e.id === Number(id));
+const crewOf = event => event.crew ? db.crews.find(c => c.id === event.crew) : null;
+
+function save() {
+  if (LIVE) { store.changed(); return; }
+  demo.save();
+}
+/** Call after changing db: saves it and redraws. */
+function changed() { save(); render(); }
+
+// ── Categories ──────────────────────────────────────────────────────────────
+
+const inUse = () => db.categories.filter(c => !c.retired);
+/** Someone typing in the Sheet may have put a category's name instead of its ID. */
+const categoryOf = event => db.categories.find(c => c.id === event.cat) || db.categories.find(c => c.name === event.cat) || { id: '', name: 'No category', colour: 'grey' };
+const paint = category => `style="--c:var(--c-${esc(category.colour)})"`;
+const categoryPill = category => `<span class="pill"><span class="dot" ${paint(category)}></span>${esc(category.name)}</span>`;
+
+// ── Dates and wording ───────────────────────────────────────────────────────
+
+const midday = day => new Date(day + 'T02:00:00Z'); // the middle of that day in Sydney
+const dayText = (day, options) => dateText(midday(day), { weekday: 'short', day: 'numeric', month: 'short', ...options });
+const fullDay = day => dayText(day, { year: 'numeric' });
+const monthName = month => dateText(midday(month + '-01'), { month: 'long', year: 'numeric' });
+function moveMonth(month, n) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+}
+function clock(time) {
+  const [h, m] = time.split(':');
+  return (h % 12 || 12) + ':' + m + (h < 12 ? ' am' : ' pm');
+}
+const lastDay = event => event.end || event.date;
+function whenText(e) {
+  if (!e.end) return fullDay(e.date) + ', ' + (e.start ? clock(e.start) + (e.finish ? ' to ' + clock(e.finish) : '') : 'all day');
+  return dayText(e.date, e.date.slice(0, 4) === e.end.slice(0, 4) ? {} : { year: 'numeric' }) + (e.start ? ', ' + clock(e.start) : '') + ' to ' + fullDay(e.end) + (e.finish ? ', ' + clock(e.finish) : '');
+}
+
+const inOrder = (a, b) => a.date.localeCompare(b.date) || (a.start || '').localeCompare(b.start || '') || a.name.localeCompare(b.name);
+/** Events someone has finished typing, in the chosen category, that touch these days. */
+const eventsBetween = (from, to) => db.events.filter(e => isDate(e.date) && e.name && e.date <= to && lastDay(e) >= from && (!ui.category || categoryOf(e).id === ui.category)).sort(inOrder);
+
+const CREW_STATUS = { draft: 'Draft', review: 'In review', submitted: 'Sent to FCC', committed: 'Committed' };
+/** Until the backend has made the crew, it counts as a draft. */
+const crewStatus = event => CREW_STATUS[(crewOf(event) || {}).status] || 'Draft';
+const isSent = event => ['submitted', 'committed'].includes((crewOf(event) || {}).status);
+const CANCELLED = '<span class="tag">Cancelled</span>';
+
+/** How many people would be let down if this event's crew went. */
+function crewPeople(event) {
+  const crew = crewOf(event) || {}, seated = Object.values(crew.assign || {}).flatMap(seats => Object.values(seats || {})).filter(Boolean);
+  return { available: new Set([...(crew.selfAvail || []), ...(crew.available || [])]).size, seated: seated.length };
+}
+function peopleWarning(event) {
+  const { available, seated } = crewPeople(event), people = n => n + (n === 1 ? ' person' : ' people');
+  if (!available && !seated) return '';
+  return [available && people(available) + ' marked available', seated && people(seated) + ' with a seat'].filter(Boolean).join(' and ') + ' will be lost.';
+}
+
+// ── Screens ─────────────────────────────────────────────────────────────────
+
+const demoNote = () => LIVE ? '' : '<div class="demo">Demo: these events are made-up samples and are saved on this device only. Once the hub is connected, everything saves to the brigade sheet.</div>';
+
+function toolbar() {
+  return html`${demoNote()}
+    <div class="row bar"><h1 aria-live="polite">${monthName(ui.month)}</h1><button data-a="move" data-x="-1" aria-label="Previous month">‹</button><button data-a="today">Today</button><button data-a="move" data-x="1" aria-label="Next month">›</button></div>
+    <div class="row bar"><select id="f-cat" aria-label="Show category"><option value="">All categories</option>${db.categories.map(c => `<option value="${esc(c.id)}"${c.id === ui.category ? ' selected' : ''}>${esc(c.name)}${c.retired ? ' (retired)' : ''}</option>`)}</select>
+    ${isExec() && '<button class="p" data-a="add">+ Add event</button><button data-a="upload">Upload events</button><button data-a="categories">Categories</button>'}</div>`;
+}
+function colourKey() {
+  const shown = eventsBetween(ui.month + '-01', ui.month + '-31').map(categoryOf);
+  return html`<div class="card"><p class="cap">Colour key</p><div class="key">${db.categories.filter(c => !c.retired || shown.includes(c)).map(categoryPill)}</div></div>`;
+}
+
+const SCREENS = {
+  month() {
+    const first = ui.month + '-01', monday = addDays(first, -((midday(first).getUTCDay() + 6) % 7)), weeks = [];
+    for (let day = monday; day.slice(0, 7) <= ui.month; day = addDays(day, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => addDays(day, i)));
+    const events = eventsBetween(monday, addDays(monday, 42));
+    return html`${toolbar()}<table class="month" aria-label="${monthName(ui.month)}"><thead><tr>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<th scope="col">${d}</th>`)}</tr></thead>
+      <tbody>${weeks.map(week => html`<tr data-key="${week[0]}">${week.map(day => dayCell(day, events.filter(e => e.date <= day && lastDay(e) >= day)))}</tr>`)}</tbody></table>${colourKey()}`;
+  },
+
+  list() {
+    const first = ui.month + '-01', now = today(), events = eventsBetween(first, ui.month + '-31');
+    const past = events.filter(e => ui.month === now.slice(0, 7) && lastDay(e) < now), rest = events.filter(e => !past.includes(e));
+    return html`${toolbar()}
+      ${past.length > 0 && html`<details data-key="past"><summary>Earlier this month (${past.length})</summary>${byDay(past, first)}</details>`}
+      ${rest.length ? byDay(rest, first) : `<div class="card"><p style="margin:0">${past.length ? 'Nothing more this month.' : 'No events' + (ui.category ? ' in this category' : '') + ' in ' + monthName(ui.month) + '.'}</p></div>`}${colourKey()}`;
+  }
+};
+
+function dayCell(day, events) {
+  const shown = events.slice(0, SHOWN_PER_DAY), more = events.length - shown.length;
+  const chip = e => {
+    const label = [e.cancelled && 'Cancelled', e.name, categoryOf(e).name, whenText(e)].filter(Boolean).join(', ');
+    return `<button class="ev${e.cancelled ? ' off' : ''}" ${paint(categoryOf(e))} data-a="show" data-x="${e.id}" aria-label="${esc(label)}" title="${esc(label)}">${esc(e.name)}</button>`;
+  };
+  return html`<td class="${day.slice(0, 7) !== ui.month ? 'out' : ''}${day === today() ? ' now' : ''}" data-key="${day}"><button class="day" data-a="day" data-x="${day}" aria-label="${fullDay(day)}, ${events.length} event${events.length === 1 ? '' : 's'}">${Number(day.slice(8))}</button>
+    ${shown.map(chip)}${more > 0 && `<button class="more" data-a="day" data-x="${day}" data-key="more" aria-label="${more} more on ${fullDay(day)}">+${more} more</button>`}</td>`;
+}
+/** Events under a heading for each day. One that started last month goes first. */
+function byDay(events, first) {
+  const heading = e => e.date < first ? 'Already under way' : dayText(e.date, { weekday: 'long' }) + (e.date === today() ? ' · Today' : '');
+  return [...new Set(events.map(heading))].map(h => html`<section data-key="${h}"><h2 class="h">${h}</h2>${events.filter(e => heading(e) === h).map(eventRow)}</section>`).join('');
+}
+function eventRow(e) {
+  const category = categoryOf(e);
+  return html`<button class="item${e.cancelled ? ' off' : ''}" ${paint(category)} data-a="show" data-x="${e.id}"><i aria-hidden="true"></i><span class="sp"><b>${esc(e.name)}</b><small>${whenText(e)}${e.location && ' · ' + esc(e.location)}</small>
+    <span class="tags">${categoryPill(category)}${e.cancelled && CANCELLED}${e.crewType && !e.cancelled && `<span class="tag">Crew: ${crewStatus(e)}</span>`}</span></span></button>`;
+}
+
+function render() {
+  Hub.update(byId('tabs'), TABS.map(([id, name]) => `<button data-a="tab" data-x="${id}" class="${ui.tab === id ? 'on' : ''}"${ui.tab === id ? ' aria-current="page"' : ''}>${name}</button>`).join(''));
+  const screen = ui.tab + ui.month;
+  if (screen === drawn) Hub.update(byId('main'), SCREENS[ui.tab]());
+  else {
+    const focused = document.activeElement.closest('[data-a]'), again = focused && byId('main').contains(focused) && `#main [data-a="${focused.dataset.a}"][data-x="${focused.dataset.x}"]`;
+    byId('main').innerHTML = SCREENS[ui.tab]();
+    if (again && document.querySelector(again)) document.querySelector(again).focus();
+  }
+  drawn = screen;
+  if (sheet.isOpen() && open.view === 'event') showEvent(open.id);
+  if (sheet.isOpen() && open.view === 'day') showDay(open.id);
+}
+
+// ── The pop-up ──────────────────────────────────────────────────────────────
+
+const sheet = Hub.dialog(byId('sheet'));
+
+function showSheet(title, markup, view, id = null) {
+  const again = sheet.isOpen() && open.view === view && open.id === id;
+  byId('s-title').textContent = title;
+  if (again) { Hub.update(byId('s-body'), markup); return; }
+  byId('s-body').innerHTML = markup;
+  document.querySelector('.pane').scrollTop = 0;
+  open = { view, id };
+  if (sheet.isOpen()) byId('s-close').focus(); else sheet.open(document.activeElement, byId('s-close'));
+}
+
+function showDay(day) {
+  showSheet(fullDay(day), html`${eventsBetween(day, day).map(eventRow).join('') || '<p>No events on this day.</p>'}${isExec() && `<button class="p" data-a="add" data-x="${day}">+ Add event</button>`}`, 'day', day);
+}
+
+function showEvent(id) {
+  const e = eventById(id);
+  if (!e) { sheet.close(); toast('That event isn\'t there any more'); return; }
+  showSheet(e.name, html`
+    <p style="margin:0 0 10px" class="row">${categoryPill(categoryOf(e))}${e.cancelled && CANCELLED}</p>
+    <div class="card"><p style="margin:0"><b>${whenText(e)}</b>${e.location && '<br>' + esc(e.location)}</p>${e.notes && `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(e.notes)}</p>`}</div>
+    ${e.crewType && crewCard(e)}
+    ${isExec() && eventButtons(e)}`, 'event', e.id);
+}
+function crewCard(e) {
+  const trucks = e.vehicles.map(id => (BRIGADE.APPLIANCES.find(a => a.id === id) || { name: id }).name).join(', '), { available } = crewPeople(e);
+  return html`<div class="card"><p class="cap">Crew</p><p style="margin:0"><span class="tag">${crewStatus(e)}</span> ${esc(e.crewType)} · ${esc(trucks)}</p>
+    ${available > 0 && `<p class="note" style="margin:6px 0 0">${available} marked available.</p>`}
+    ${isExec() && crewOf(e) && `<p style="margin:10px 0 0"><button data-a="crews" data-x="${e.crew}">Open in Crews</button></p>`}</div>`;
+}
+function eventButtons(e) {
+  const committed = (crewOf(e) || {}).status === 'committed';
+  return html`${committed && !e.cancelled && '<p class="note">The crew is committed, so the details are locked. The event can still be cancelled.</p>'}
+    <div class="row">${!e.cancelled && !committed && `<button class="p" data-a="edit" data-x="${e.id}">Edit</button>`}${!e.cancelled && `<button data-a="askCancel" data-x="${e.id}">Cancel event</button>`}
+    ${!isSent(e) && `<button data-a="askDelete" data-x="${e.id}">Delete</button>`}</div>
+    ${isSent(e) && '<p class="note">The crew has gone to the FCC, so this event can be cancelled but not deleted.</p>'}`;
+}
+
+function ask(title, text, button, action, e, back = 'Back') {
+  showSheet(title, html`<p style="margin-top:0">${text}</p><div class="row"><button data-a="show" data-x="${e.id}">${back}</button><span class="sp"></span><button class="p" data-a="${action}" data-x="${e.id}">${button}</button></div>`, action, e.id);
+}
+
+// Adding and editing an event
+
+function showForm(id, day) {
+  const e = id ? eventById(id) : { name: '', cat: '', date: day || (ui.month === today().slice(0, 7) ? today() : ui.month + '-01'), end: '', start: '', finish: '', location: '', notes: '', crewType: '', vehicles: [] };
+  const mine = categoryOf(e), choices = inUse().concat(id && !inUse().includes(mine) ? mine : []);
+  const tick = (inputId, on, text) => `<label class="chip"><input type="checkbox" id="${inputId}"${on ? ' checked' : ''}> ${text}</label>`;
+  showSheet(id ? 'Edit event' : 'Add an event', html`
+    ${id && (crewOf(e) || {}).status === 'submitted' && '<div class="info">The crew has gone to the FCC. Changing the name, start date, location, notes or crew puts it back to draft, and it will need approval again.</div>'}
+    <form id="f-event"><label for="e-name">Event name</label><input id="e-name" required maxlength="500" value="${esc(e.name)}">
+    <label for="e-cat">Category</label><select id="e-cat" required><option value="">Choose a category</option>${choices.map(c => `<option value="${esc(c.id)}"${id && c === mine ? ' selected' : ''}>${esc(c.name)}</option>`)}</select>
+    <div class="two"><div><label for="e-date">Start date</label><input id="e-date" type="date" required value="${esc(e.date)}"></div><div><label for="e-end">End date (if over several days)</label><input id="e-end" type="date" value="${esc(e.end)}"></div></div>
+    <div style="margin-top:12px">${tick('e-allday', !e.start, 'All day')}</div>
+    <div class="two" id="e-times"${!e.start && ' hidden'}><div><label for="e-start">Start time</label><input id="e-start" type="time" value="${esc(e.start)}"></div><div><label for="e-finish">End time</label><input id="e-finish" type="time" value="${esc(e.finish)}"></div></div>
+    <label for="e-loc">Location</label><input id="e-loc" maxlength="500" value="${esc(e.location)}">
+    <label for="e-notes">Notes</label><textarea id="e-notes" rows="3" maxlength="5000" aria-describedby="e-seen">${esc(e.notes)}</textarea><p class="note" id="e-seen" style="margin:4px 0 0">All members can see these notes.</p>
+    <div style="margin-top:12px">${tick('e-crew', !!e.crewType, 'Needs a crew')}</div>
+    <div id="e-crewbox"${!e.crewType && ' hidden'}><p class="note" style="margin:6px 0 0">It appears in Crews, and members can say they are available.</p>
+    <label for="e-type">Crew type</label><select id="e-type">${BRIGADE.EVENT_TYPES.map(t => `<option${t === e.crewType ? ' selected' : ''}>${esc(t)}</option>`)}</select>
+    <span class="lab" id="e-trucks">Appliances</span><div class="chips" role="group" aria-labelledby="e-trucks">${BRIGADE.APPLIANCES.map(a => tick('e-v-' + a.id, e.vehicles.includes(a.id), esc(a.name)))}</div></div>
+    <p class="bad" id="e-warn" role="alert"></p>
+    <div class="row" style="margin-top:12px"><button type="button" data-a="${id ? 'show' : 'close'}" data-x="${id || ''}">Cancel</button><span class="sp"></span><button class="p" type="submit" id="e-save">Save</button></div></form>`, 'form', id || 0);
+}
+
+/** What is typed in the form now. */
+function formEvent() {
+  const text = id => byId(id).value.trim(), allDay = byId('e-allday').checked, crew = byId('e-crew').checked;
+  return {
+    name: text('e-name'), cat: byId('e-cat').value, date: byId('e-date').value, end: byId('e-end').value === byId('e-date').value ? '' : byId('e-end').value,
+    start: allDay ? '' : byId('e-start').value, finish: allDay ? '' : byId('e-finish').value, location: text('e-loc'), notes: text('e-notes'),
+    crewType: crew ? byId('e-type').value : '', vehicles: crew ? BRIGADE.APPLIANCES.map(a => a.id).filter(id => byId('e-v-' + id).checked) : []
+  };
+}
+function formProblem(e) {
+  if (!e.name) return 'Add a name';
+  if (e.end && e.end < e.date) return 'The end date is before the start date';
+  if (!byId('e-allday').checked && !e.start) return 'Add a start time, or tick All day';
+  if (!e.end && e.finish && e.finish <= e.start) return 'The end time is before the start time. If it runs past midnight, add an end date';
+  return e.crewType && !e.vehicles.length ? 'Choose the appliances the crew needs' : '';
+}
+const FORM_FIELDS = {
+  name: ['e-name'], cat: ['e-cat'], date: ['e-date'], end: ['e-end', 'e-date'], start: ['e-start', 'e-allday'], finish: ['e-finish', 'e-allday'], location: ['e-loc'], notes: ['e-notes'],
+  crewType: ['e-crew', 'e-type'], vehicles: ['e-crew', ...BRIGADE.APPLIANCES.map(a => 'e-v-' + a.id)]
+};
+function saveEvent() {
+  const typed = formEvent(), problem = formProblem(typed);
+  if (problem) { toast(problem); return; }
+  let e = open.id && eventById(open.id);
+  if (open.id && !e) { sheet.close(); toast('That event isn\'t there any more'); return; }
+  if (e) {
+    // Ask before losing people who said yes or have a seat
+    const seats = (crewOf(e) || {}).assign || {}, dropped = typed.crewType && Object.keys(seats).some(v => !typed.vehicles.includes(v) && Object.values(seats[v] || {}).some(Boolean));
+    const warning = e.crewType && !typed.crewType ? peopleWarning(e) : dropped ? 'People with a seat on an appliance you unticked will lose it.' : '';
+    if (warning && byId('e-warn').textContent !== warning) { byId('e-warn').textContent = warning; byId('e-save').textContent = 'Save anyway'; return; }
+    // Only what was changed here, so an old copy of the rest can't overwrite someone else's change
+    Object.entries(FORM_FIELDS).filter(([, ids]) => ids.some(id => isEdited(byId(id)))).forEach(([field]) => { e[field] = typed[field]; });
+  } else {
+    e = { id: newId(), ...typed, cancelled: false, crew: null, batch: '', edited: false };
+    db.events.push(e);
+    ui.month = e.date.slice(0, 7);
+  }
+  sheet.close();
+  changed();
+  toast(e.name + ' saved');
+}
+
+// Categories
+
+const colourChoices = chosen => html`<span class="lab" id="k-colours">Colour</span><div class="chips" role="radiogroup" aria-labelledby="k-colours">${SETTINGS.colours.map(c => `<label class="chip"><input type="radio" name="k-colour" value="${c.id}"${c.id === chosen ? ' checked' : ''}> <span class="dot" ${paint({ colour: c.id })}></span>${c.name}</label>`)}</div>`;
+const spareColour = also => (SETTINGS.colours.find(c => !inUse().concat(also || []).some(x => x.colour === c.id)) || SETTINGS.colours[0]).id;
+
+function showCategories() {
+  showSheet('Categories', html`<div class="card">${db.categories.map(c => html`<div class="li" data-key="${esc(c.id)}"><span class="dot" ${paint(c)}></span><span class="sp">${esc(c.name)}${c.retired && '<small>Retired</small>'}</span><button data-a="category" data-x="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">Edit</button></div>`)}</div>
+    <button class="p" data-a="category" data-x="">+ Add category</button>`, 'categories');
+}
+function showCategory(id) {
+  const c = db.categories.find(x => x.id === id) || { name: '', colour: spareColour(), retired: false };
+  showSheet(id ? 'Edit category' : 'Add a category', html`<form id="f-category"><label for="k-name">Name</label><input id="k-name" required maxlength="40" value="${esc(c.name)}">${colourChoices(c.colour)}
+    ${id && `<label class="chip" style="margin-top:12px"><input type="checkbox" id="k-retired"${c.retired ? ' checked' : ''}> Retired: stays on old events, but can't be chosen for new ones</label>`}
+    <div class="row" style="margin-top:16px"><button type="button" data-a="categories">Cancel</button><span class="sp"></span><button class="p" type="submit">Save</button></div></form>`, 'category', id);
+}
+const newCategory = (name, also) => ({ id: 'c' + newId() + Math.floor(Math.random() * 1000), name, colour: spareColour(also), retired: false });
+const nameTaken = (name, id) => db.categories.some(c => c.id !== id && c.name.trim().toLowerCase() === name.toLowerCase());
+function saveCategory() {
+  const name = byId('k-name').value.trim(), colour = document.querySelector('[name=k-colour]:checked').value;
+  if (!name) { toast('Add a name'); return; }
+  if (nameTaken(name, open.id)) { toast('There is already a category called ' + name); return; }
+  const c = db.categories.find(x => x.id === open.id);
+  if (c) Object.assign(c, { name, colour, retired: byId('k-retired').checked }); else db.categories.push({ ...newCategory(name), colour });
+  changed();
+  showCategories();
+  toast(name + ' saved');
+}
+
+// ── Uploading a spreadsheet: choose a file > preview > done ─────────────────
+
+let reader = null; // calendar-upload.js, fetched the first time it is needed
+function loadReader() {
+  reader = reader || new Promise((ok, no) => {
+    const script = document.createElement('script');
+    script.src = 'calendar-upload.js';
+    script.onload = () => ok(window.CalendarUpload);
+    script.onerror = () => { reader = null; script.remove(); no(Object.assign(new Error('Couldn\'t load the spreadsheet reader. Check the connection and try again.'), { forPeople: true })); };
+    document.head.appendChild(script);
+  });
+  return reader;
+}
+const showUploadProblem = e => { byId('u-problem').textContent = e.forPeople ? e.message : 'That file couldn\'t be read. Save it again as .xlsx or .csv and try once more.'; };
+
+function showUpload() {
+  upload = null;
+  const names = list => list.map(esc).join(', ');
+  showSheet('Upload events', html`<p style="margin-top:0">Choose an Excel <b>.xlsx</b> or <b>.csv</b> file with one event on each row. You see a preview before anything is saved.</p>
+    <p class="bad" id="u-problem" role="alert"></p>
+    <div class="row"><button class="p" data-a="chooseFile">Choose a file</button><input type="file" id="u-file" accept=".csv,.xlsx" hidden><button data-a="template">Download template</button></div>
+    <div class="card" style="margin-top:14px"><p class="cap">What to put in each column</p>
+    <p><b>Name, Category</b> and <b>Start date</b> are needed. Leave out anything else you don't need. Replace the example row in the template with your own events.</p>
+    <p><b>Dates</b>: day/month/year, such as 14/03/2027. Add an End date only for events over several days.</p><p><b>Times</b>: 7:00 pm or 19:00. No times means all day.</p>
+    <p><b>Category</b>: ${names(inUse().map(c => c.name))}.</p><p><b>Needs a crew</b>: Yes or No. If Yes, fill in the next two as well.</p>
+    <p><b>Crew type</b>: ${names(BRIGADE.EVENT_TYPES)}.</p><p style="margin-bottom:0"><b>Appliances</b>: ${names(BRIGADE.APPLIANCES.map(a => a.name))}. Put ; between them.</p></div>`, 'upload');
+}
+async function downloadTemplate() {
+  const { TEMPLATE } = await loadReader(), link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([TEMPLATE], { type: 'text/csv' }));
+  link.download = 'calendar-template.csv';
+  link.click();
+}
+async function readUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  byId('u-problem').textContent = '';
+  try {
+    const sheets = await (await loadReader()).readFile(file);
+    if (!sheets.length) throw Object.assign(new Error('There are no sheets in that file.'), { forPeople: true });
+    upload = { sheets };
+    if (sheets.length === 1) await previewSheet(0); else showSheetPicker();
+  } catch (e) { showUploadProblem(e); }
+  input.value = '';
+}
+function showSheetPicker() {
+  showSheet('Which sheet?', html`<p style="margin-top:0">That file has more than one sheet. Pick the one with the events.</p><p class="bad" id="u-problem" role="alert"></p>
+    ${upload.sheets.map((s, i) => `<p><button data-a="sheet" data-x="${i}">${esc(s.name)}</button></p>`)}<button data-a="upload">Back</button>`, 'sheets');
+}
+async function previewSheet(index) {
+  const checked = (await loadReader()).checkRows(await upload.sheets[index].rows(),
+    { categories: db.categories, crewTypes: BRIGADE.EVENT_TYPES, appliances: BRIGADE.APPLIANCES, existing: db.events, max: SETTINGS.maxUpload });
+  // matches: { "category name in the file": a category ID, 'new', or '' until the person chooses }
+  Object.assign(upload, checked, { rid: crypto.randomUUID(), matches: {}, sending: false, problem: '' });
+  checked.items.forEach(item => {
+    item.ticked = !item.duplicate;
+    if (!item.problems.length && !item.event.cat) upload.matches[nameKey(item.category)] = '';
+  });
+  showPreview();
+}
+const nameKey = name => name.toLowerCase().replace(/\s+/g, ' ');
+
+/** Rows without problems, whose category is known or matched. */
+const isReady = item => !item.problems.length && !!(item.event.cat || upload.matches[nameKey(item.category)]);
+const chosenRows = () => upload.items.filter(item => item.ticked && isReady(item));
+
+function showPreview() {
+  const { items, ignored, matches, sending } = upload, bad = items.filter(i => i.problems.length), fine = items.filter(i => !i.problems.length);
+  const copies = fine.filter(i => i.duplicate), good = fine.filter(i => !i.duplicate), count = chosenRows().length, ready = good.filter(isReady).length, unmatched = good.length - ready;
+  const line = item => html`<label class="li pick" data-key="row${item.row}"><input type="checkbox" data-row="${item.row}"${item.ticked && ' checked'}${sending && ' disabled'}><span class="sp"><b>${esc(item.event.name)}</b><small>Row ${item.row} · ${whenText(item.event)} · ${esc(item.category)}${item.event.crewType && ' · Needs a crew'}</small></span></label>`;
+  showSheet('Check before uploading', html`
+    <p style="margin-top:0"><b>${ready}</b> ready · <b>${bad.length}</b> with problems · <b>${copies.length}</b> look like duplicates${unmatched > 0 && ` · <b>${unmatched}</b> waiting for a category`}</p>
+    ${ignored.length > 0 && `<div class="info" data-key="ignored">These columns aren't used and were ignored: ${ignored.map(esc).join(', ')}.</div>`}
+    ${Object.keys(matches).length > 0 && html`<div class="card" data-key="match"><p class="cap">Categories to match</p><p class="note">The calendar doesn't have these. Choose what each one means.</p>${Object.keys(matches).map(matchRow)}</div>`}
+    ${bad.length > 0 && html`<div class="card" data-key="bad"><p class="cap">Problems (${bad.length})</p><p class="note">These rows won't be uploaded. Upload the others now, or fix the file and choose it again.</p>${bad.map(i => `<div class="li"><span class="sp"><b>Row ${i.row}</b>${i.event.name ? ' · ' + esc(i.event.name) : ''}<br><span class="bad">${esc(i.problems.join('. '))}.</span></span></div>`)}</div>`}
+    ${copies.length > 0 && html`<div class="card" data-key="copies"><p class="cap">Possible duplicates (${copies.length})</p><p class="note">Same name, start date and start time as an event on the calendar or another row. Tick any you want anyway.</p>${copies.map(line)}</div>`}
+    ${good.length > 0 && html`<div class="card" data-key="good"><p class="cap">Events (${good.length})</p>${good.map(line)}</div>`}
+    <p class="bad" id="u-problem" role="alert">${esc(upload.problem)}</p>
+    <div class="row"><button data-a="upload"${sending && ' disabled'}>Choose another file</button><span class="sp"></span><button class="p" data-a="send"${(sending || !count) && ' disabled'}>${sending ? 'Uploading…' : `Upload ${count} event${count === 1 ? '' : 's'}`}</button></div>`, 'preview');
+}
+function matchRow(key, i) {
+  const name = upload.items.find(item => nameKey(item.category) === key).category, chosen = upload.matches[key], option = (value, text) => `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(text)}</option>`;
+  return html`<div data-key="m${i}"><label for="m-${i}">${esc(name)}</label><select id="m-${i}" data-match="${esc(key)}"${upload.sending && ' disabled'}>${option('', 'Choose…')}${inUse().map(c => option(c.id, c.name))}${!nameTaken(name) && option('new', 'Add "' + name + '" as a new category')}</select></div>`;
+}
+
+async function sendUpload() {
+  const rows = chosenRows(), added = {};
+  const categoryId = item => {
+    const key = nameKey(item.category), match = item.event.cat || upload.matches[key];
+    return match === 'new' ? (added[key] = added[key] || newCategory(item.category, Object.values(added))).id : match;
+  };
+  // Kept for a retry, so sending the same thing twice is recognised
+  upload.request = upload.request || { rid: upload.rid, events: rows.map(item => ({ row: item.row, again: item.duplicate, event: { id: 1, ...item.event, cat: categoryId(item) } })), categories: Object.values(added) };
+  Object.assign(upload, { sending: true, problem: '' });
+  showPreview();
+  try {
+    const reply = LIVE ? await TH.call('calendarUpload', upload.request) : demo.upload(upload.request);
+    upload.sending = false;
+    if (reply.problems.length) {
+      upload.request = null; upload.rid = crypto.randomUUID();
+      upload.problem = 'Nothing was uploaded. ' + reply.problems.map(p => (p.row ? 'Row ' + p.row + ': ' : '') + p.why).join(' ');
+      if (sheet.isOpen() && open.view === 'preview') showPreview();
+      return;
+    }
+    const first = rows.map(r => r.event.date).sort()[0];
+    ui.month = first.slice(0, 7);
+    if (LIVE) await store.reload().catch(() => {}); // it is saved: the next check fetches it
+    render();
+    showUploaded(reply.added, reply.batch);
+  } catch (e) {
+    upload.sending = false;
+    if (e.refused || e.auth) upload.request = null;
+    upload.problem = e.answered ? e.message : 'Couldn\'t reach the hub, so it isn\'t certain the events were saved. Tap Upload again: nothing will be added twice.';
+    if (sheet.isOpen() && open.view === 'preview') showPreview(); else toast(upload.problem);
+  }
+}
+function showUploaded(added, batch) {
+  upload = null;
+  showSheet('Uploaded', html`<p style="margin-top:0"><b>${added} event${added === 1 ? ' was' : 's were'} added</b> to the calendar.</p><div class="row"><button data-a="undo" data-x="${esc(batch)}">Undo this upload</button><span class="sp"></span><button class="p" data-a="close">Done</button></div><p class="bad" id="u-problem" role="alert"></p>`, 'uploaded', batch);
+}
+async function undoUpload(batch, button) {
+  button.disabled = true;
+  try {
+    const { removed, kept } = LIVE ? await TH.call('calendarUndo', { batch }) : demo.undo(batch);
+    if (LIVE) await store.reload().catch(() => {});
+    render();
+    showSheet('Upload undone', html`<p style="margin-top:0"><b>${removed} event${removed === 1 ? ' was' : 's were'} removed.</b></p>
+      ${kept.length > 0 && html`<div class="card"><p class="cap">Kept (${kept.length})</p><p class="note">These weren't removed. You can delete them one at a time.</p>${kept.map(k => `<div class="li"><span class="sp"><b>${esc(k.name)}</b><small>${fullDay(k.date)} · ${esc(k.why)}</small></span></div>`)}</div>`}<button class="p" data-a="close">Done</button>`, 'undone');
+  } catch (e) {
+    button.disabled = false;
+    byId('u-problem').textContent = e.answered ? e.message : 'Couldn\'t reach the hub. Check the connection and try again.';
+  }
+}
+
+// ── What the buttons do: data-a names the action and data-x says which one ──
+
+const ACTIONS = {
+  close: () => sheet.close(),
+  tab(x) { ui.tab = x; history.replaceState(null, '', '#' + x); render(); scrollTo(0, 0); },
+  move(x) { ui.month = moveMonth(ui.month, Number(x)); render(); },
+  today() { ui.month = today().slice(0, 7); render(); },
+  day: showDay,
+  show: x => showEvent(Number(x)),
+  add: x => showForm(null, x),
+  edit: x => showForm(Number(x)),
+  crews: x => { location.href = 'hub.html#crew-' + x; },
+
+  askCancel(x) {
+    const e = eventById(x);
+    if (e) ask('Cancel this event?', esc(e.name) + ' stays on the calendar, marked Cancelled' + (e.crewType ? ', and goes from members\' upcoming events' : '') + '. This can\'t be undone.', 'Cancel event', 'cancel', e, 'Keep event');
+  },
+  cancel(x) { const e = eventById(x); if (!e) return; e.cancelled = true; changed(); showEvent(e.id); toast(e.name + ' is cancelled'); },
+  askDelete(x) {
+    const e = eventById(x), warning = e && peopleWarning(e);
+    if (e) ask('Delete this event?', esc(e.name) + ' will be removed from the calendar' + (e.crewType ? ' and from Crews' : '') + '. This can\'t be undone.' + (warning ? `<br><br><span class="bad">${warning}</span>` : ''), 'Delete', 'remove', e);
+  },
+  remove(x) { db.events = db.events.filter(e => e.id !== Number(x)); sheet.close(); changed(); toast('Event deleted'); },
+
+  categories: showCategories,
+  category: x => showCategory(x),
+
+  upload: showUpload,
+  chooseFile: () => byId('u-file').click(),
+  template: () => downloadTemplate().catch(showUploadProblem),
+  sheet: x => previewSheet(Number(x)).catch(showUploadProblem),
+  send: sendUpload,
+  undo: undoUpload
+};
+document.addEventListener('click', e => {
+  if (e.target.id === 'sheet') { sheet.close(); return; }
+  const button = e.target.closest('[data-a]');
+  if (button && !button.disabled) ACTIONS[button.dataset.a](button.dataset.x, button);
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'f-event') saveEvent();
+  if (e.target.id === 'f-category') saveCategory();
+});
+document.addEventListener('change', e => {
+  const { id, value, checked, dataset } = e.target;
+  if (id === 'f-cat') { ui.category = value; render(); }
+  if (id === 'e-allday') byId('e-times').hidden = checked;
+  if (id === 'e-crew') byId('e-crewbox').hidden = !checked;
+  if (id === 'u-file') readUpload(e.target);
+  if (dataset.match !== undefined || dataset.row) {
+    if (dataset.row) upload.items.find(i => i.row === Number(dataset.row)).ticked = checked; else upload.matches[dataset.match] = value;
+    upload.request = null; upload.rid = crypto.randomUUID(); // it is a different upload now
+    showPreview();
+  }
+});
+addEventListener('hashchange', () => { const tab = location.hash.slice(1); if (TABS.some(([id]) => id === tab) && (!LIVE || role)) { ui.tab = tab; render(); } });
+
+// ── Live: the brigade's Google Sheet ────────────────────────────────────────
+
+function fromSheet(data) {
+  db = { events: data.Calendar || [], categories: data.Categories || [], crews: data.Events || [] };
+  db.events.forEach(e => { e.vehicles = e.vehicles || []; });
+}
+async function startLive() {
+  if (!TH.code()) await TH.askCode({ text: 'Type the brigade access code. This device remembers it.' });
+  store = TH.store({
+    tables: ['Calendar', 'Categories', 'Events'], interval: 30000,
+    read: () => ({ Calendar: db.events, Categories: db.categories, Events: db.crews }), write: fromSheet,
+    writable: r => r === 'exec' ? ['Calendar', 'Categories'] : [],
+    after: info => { role = info.role; render(); },
+    onRejected: (rejected, problems) => toast(problems && problems[0] && !/executive access code/.test(problems[0].why) ? 'Not saved: ' + problems[0].why : 'Changing the calendar needs the executive access code'),
+    onAuth: () => location.reload()
+  });
+  try { await store.start(); } catch (e) {
+    if (e.auth) { TH.signOut(); location.reload(); return; }
+    byId('main').innerHTML = '<div class="card" style="margin:20px"><b>Can\'t reach the brigade sheet.</b><p>Check the internet connection, then reload the page.</p></div>';
+  }
+}
+
+// ── Demo: made-up events kept on this device ────────────────────────────────
+// Without a backend, the demo links events to crews itself. If the hub's demo has been opened in this
+// browser, the two share their crews.
+
+const demo = {
+  start() {
+    try { db = { ...db, ...JSON.parse(localStorage.getItem(DEMO_KEY)) }; } catch (e) {}
+    if (!db.categories.length) { db.categories = SETTINGS.categories.map(c => ({ ...c, retired: false })); db.events = demo.sample(); }
+    const hub = demo.hub();
+    if (hub) db.crews = hub.events;
+    db.events = db.events.filter(e => !hub || !e.crew || crewOf(e)); // deleted in Crews
+    db.crews.forEach(crew => {
+      const same = { name: crew.name, date: crew.date, location: crew.location, notes: crew.notes, crewType: crew.type, vehicles: crew.vehicles, cancelled: !!crew.cancelled }, mine = db.events.find(e => e.crew === crew.id);
+      if (mine) Object.assign(mine, same); else db.events.push({ id: crew.id, cat: SETTINGS.crewCategory[crew.type], end: '', start: '', finish: '', crew: crew.id, batch: '', edited: false, ...same });
+    });
+    demo.save();
+    render();
+  },
+  hub() { try { return JSON.parse(localStorage.getItem(HUB_DEMO_KEY)); } catch (e) { return null; } },
+  save() {
+    db.events.filter(e => e.crewType).forEach(e => {
+      let crew = crewOf(e);
+      if (!crew) { crew = { id: e.id, status: 'draft', approver: '', selfAvail: [], available: [], assign: {} }; db.crews.push(crew); e.crew = crew.id; }
+      Object.assign(crew, { name: e.name, type: e.crewType, date: e.date, location: e.location, notes: e.notes, cancelled: e.cancelled, vehicles: e.vehicles, assign: Object.fromEntries(e.vehicles.map(v => [v, crew.assign[v] || {}])) });
+    });
+    db.events.filter(e => !e.crewType).forEach(e => { e.crew = null; });
+    db.crews = db.crews.filter(crew => db.events.some(e => e.crew === crew.id));
+    const hub = demo.hub();
+    try {
+      localStorage.setItem(DEMO_KEY, JSON.stringify(db));
+      if (hub) localStorage.setItem(HUB_DEMO_KEY, JSON.stringify({ ...hub, events: db.crews }));
+    } catch (e) { toast('This device is out of storage space'); }
+  },
+  upload({ rid, events, categories }) {
+    db.categories.push(...categories);
+    db.events.push(...events.map(item => ({ ...item.event, id: newId(), crew: null, batch: rid, edited: false })));
+    demo.save();
+    return { added: events.length, batch: rid, problems: [] };
+  },
+  undo(batch) {
+    const going = db.events.filter(e => e.batch === batch);
+    db.events = db.events.filter(e => e.batch !== batch);
+    demo.save();
+    return { removed: going.length, kept: [] };
+  },
+  sample() {
+    const event = (n, name, cat, date, more) => ({ id: n, name, cat, date, end: '', start: '', finish: '', location: '', notes: '', cancelled: false, crewType: '', vehicles: [], crew: null, batch: '', edited: false, ...more });
+    const day = n => addDays(today(), n);
+    return [
+      event(1, 'Training night: pumps', 'training', day(2), { start: '19:00', finish: '21:30', location: 'Terrey Hills station' }),
+      event(2, 'General meeting', 'meeting', day(5), { start: '19:30', finish: '21:00', location: 'Terrey Hills station' }),
+      event(3, 'Ridge line burn', 'hr', day(9), { start: '07:00', finish: '15:00', location: 'Example Road', notes: 'Brief at station', crewType: 'Hazard Reduction', vehicles: ['th1', 'th9'] }),
+      event(4, 'Open day', 'community', day(9), { start: '10:00', finish: '14:00' }), event(5, 'Hose testing', 'maintenance', day(9), { start: '09:00' }), event(6, 'Station barbecue', 'social', day(9), { start: '17:00' }),
+      event(7, 'Chainsaw course', 'training', day(12), { end: day(14) }), event(8, 'School visit', 'community', day(16), { start: '10:00', cancelled: true })
+    ];
+  }
+};
+
+document.documentElement.style.cssText = SETTINGS.colours.map(c => `--c-${c.id}:light-dark(${c.light},${c.dark})`).join(';');
+const linkedTab = location.hash.slice(1);
+if (TABS.some(([id]) => id === linkedTab)) ui.tab = linkedTab;
+if (LIVE) startLive(); else demo.start();
+}
+</script>
+</body>
+</html>
