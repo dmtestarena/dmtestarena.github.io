@@ -15,10 +15,14 @@ window.TH_BRIGADE = {
 
   // ── People ────────────────────────────────────────────────────────────────
 
-  // Members with these roles belong to the executive. (Also in Code.gs)
-  EXEC_ROLES: ['Captain', 'Senior Deputy Captain', 'Deputy Captain', 'President', 'Vice President', 'Secretary', 'Treasurer', 'Personnel Officer'],
+  // Dietary requirements to choose from. (Also in Code.gs)
+  DIETS: ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Halal', 'Kosher', 'Nut allergy', 'Other allergy'],
 
-  // Only these roles can approve a crew. (Also in Code.gs)
+  // Members with these roles belong to the executive. (Also in Code.gs)
+  EXEC_ROLES: ['Captain', 'Senior Deputy Captain', 'Deputy Captain', 'President', 'Vice President', 'Secretary', 'Treasurer', 'Personnel Officer', 'IT Officer'],
+
+  // Only these roles can approve a crew while the shared executive code is in use. Once officers sign
+  // in by email, ACCESS in Code.gs decides what each role can do. (Also in Code.gs)
   APPROVERS: ['Captain', 'Senior Deputy Captain'],
 
   SKILLS: [
@@ -184,10 +188,11 @@ window.TH_BRIGADE = {
   // ── Contacts on the New Member page ───────────────────────────────────────
 
   CONTACTS: [
-    { letter: 'C', colour: '#b8282e', name: 'Captain', about: 'General enquiries · Application status', email: 'captain@thrfb.org.au' },
+    { letter: 'C', colour: '#b8282e', name: 'Captain', about: 'General enquiries', email: 'captain@thrfb.org.au' },
+    // PUT THE VICE PRESIDENT'S EMAIL HERE, in place of vicepresident@example.com. Keep the quotes.
+    { letter: 'V', colour: '#1d5fb8', name: 'Vice President', about: 'Onboarding · Application status', email: 'vicepresident@example.com' },
     { letter: 'D', colour: '#8a5a00', name: 'Senior Deputy Captain', about: 'Operations · Duty crews and turnout', email: 'sdc@example.com' },
     { letter: 'T', colour: '#2e7d32', name: 'Training Team', about: 'Training questions · Induction certificates', email: 'training@example.com' },
-    { letter: 'P', colour: '#1d5fb8', name: 'Personnel Officers', about: 'Membership administration', email: 'personnel@thrfb.org.au' },
     { letter: 'S', colour: '#555', name: 'Secretary', about: 'Administrative matters', email: 'secretary@example.com' }
   ],
   FIRE_CONTROL: { name: 'NB Fire Control Centre', about: 'Northern Beaches district', phone: '02 9450 3000' },

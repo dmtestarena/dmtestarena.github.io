@@ -538,7 +538,7 @@ function unsavedChanges() {
 }
 /** Asks for the equipment officer code if this device needs one. Returns false if they cancel. */
 async function hasOfficerCode() {
-  if (!LIVE || officerCode || store.role() === 'exec') return true;
+  if (!LIVE || officerCode || (store.can ? store.can('checklists') : store.role() === 'exec')) return true;
   try {
     officerCode = await TH.askCode({ officer: true, cancel: true, title: 'Equipment officer code', text: 'Type the equipment officer code to change the truck checklists. This device won\'t remember it.' });
   } catch (e) { return false; }

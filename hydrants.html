@@ -153,6 +153,7 @@ const startingList = () => STARTING_LIST.map(h => ({ ...h }));
 
 let db = { hyd: [], checks: [], outings: [], settings: [], members: [] };
 let role = LIVE ? null : 'exec';
+const mayEdit = () => !LIVE || (store && store.can ? store.can('registers') : role === 'exec'); // may change the register
 let store = null;
 
 /** What is on screen */
@@ -326,7 +327,7 @@ const SCREENS = {
   },
 
   register() {
-    const rows = registerRows(), exec = role === 'exec', streets = [...new Set(hydrants().map(h => h.street))].sort();
+    const rows = registerRows(), exec = mayEdit(), streets = [...new Set(hydrants().map(h => h.street))].sort();
     const choice = (value, text, chosen) => `<option value="${esc(value)}"${chosen === value ? ' selected' : ''}>${esc(text)}</option>`;
     return html`${demoNote()}
       <div class="row" style="margin-bottom:8px"><h1 style="margin:0;flex:1 1 200px">Hydrant register</h1>${exec && '<button data-a="addH">+ Add hydrant</button>'}<button data-a="csv">Download CSV</button></div>
@@ -450,7 +451,7 @@ function showHydrant(id, from) {
     ${withPhotos.length > 0 && latestPhoto(h, withPhotos)}
     <div class="row" style="margin-bottom:12px"><button class="p" data-a="checkForm" data-x="${esc(h.id)}">Record a check</button>
     <a href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}" target="_blank" rel="noopener"><button type="button" tabindex="-1">Directions</button></a>
-    ${role === 'exec' && `<button data-a="editH" data-x="${esc(h.id)}">Edit</button>`}</div>
+    ${mayEdit() && `<button data-a="editH" data-x="${esc(h.id)}">Edit</button>`}</div>
     ${now.colour === 'red' && reportCard(now.check)}
     <div class="card"><p class="cap">Details</p><p style="margin:0">${esc(h.street)}${h.num && ', nearest house ' + esc(h.num)}${h.corner && ', corner of ' + esc(h.corner)}<br>
     <span class="note">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)}${h.reg2025 && ' · On the 2025 street walk list'}</span></p>
@@ -746,7 +747,7 @@ function fromSheet(data) {
 const toSheet = () => ({ Hydrants: db.hyd, HydrantChecks: db.checks, HydrantOutings: db.outings, Settings: db.settings });
 function afterSheet(info) {
   role = info.role;
-  if (!db.hyd.length && role === 'exec') {
+  if (!db.hyd.length && mayEdit()) {
     db.hyd = startingList();
     store.changed();
     toast('Loaded ' + db.hyd.length + ' hydrants into the brigade sheet');

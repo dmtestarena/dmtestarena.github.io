@@ -60,6 +60,11 @@ main{max-width:1240px;margin:auto;padding:18px max(16px,3vw) 60px}
 @media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sp{flex:1}
+.dietbox{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink);font-size:15px;text-transform:none;letter-spacing:0}
+.dietbox input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+.diets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;border-top:1px solid var(--line);margin-bottom:6px}
+.seat:has(+.dietseat){border-bottom:0}
+.dietseat{padding:0 12px 9px;border-bottom:1px solid var(--line)}
 .mute{color:var(--mute)}
 .small{font-size:13px}
 .note{font-size:13px;color:var(--mute);margin:4px 0 12px}
@@ -172,7 +177,7 @@ const ACCESS_LEVELS = ['Member', 'Executive', 'Admin'];
 const FORGOTTEN_AFTER_HOURS = 16; // the same as MAX_VISIT_HOURS in Code.gs
 
 let db, ui;
-let store = null, role = null;
+let store = null, role = null, signedInAs = ''; // signedInAs: only for officers who signed in by email
 let olderMonths = []; // months of attendance still only in the Sheet
 
 // ── Dates and hours ─────────────────────────────────────────────────────────
@@ -212,6 +217,12 @@ const activeMembers = () => db.members.filter(m => m.status === 'Active');
 const isRecruit = m => m.status === 'Recruit';
 const nameOrFormer = id => member(id) ? member(id).name : 'Former member';
 const isExecRole = () => !LIVE || role === 'exec';
+/** May this person change this area? The areas are the words in ACCESS in Code.gs. */
+const can = area => !LIVE || (store && store.can ? store.can(area) : role === 'exec'); // a phone may still hold the api.js from before can()
+/** The roles whose name can go on a crew as its approver. An officer who signed in approves as themselves. */
+const approverRoles = () => !signedInAs ? BRIGADE.APPROVERS : can('approve') ? [signedInAs] : [];
+/** The member code is shared, so the backend doesn't send it anyone's phone number, email, attendance or joining progress. */
+const onMemberCode = () => LIVE && role !== 'exec';
 
 /** The most important qualifications, such as "CL · BAO · HR Response". */
 function skillSummary(m) {
@@ -247,6 +258,71 @@ function recentDeployments() {
     .forEach(e => seatsIn(e).forEach(s => { count[s.id] = (count[s.id] || 0) + 1; }));
   return count;
 }
+
+// ── Dietary requirements ────────────────────────────────────────────────────
+// member.diet is { none: true }, or { needs: [...], notes }. Empty means not filled in, which is not the same as none.
+// The backend only sends them to executives, and they only ever go in the email to the FCC.
+
+const isAllergy = need => /allergy/i.test(need);
+const hasDiet = m => !!(m && m.diet && (m.diet.none || (m.diet.needs || []).length));
+const dietNeeds = m => hasDiet(m) && !m.diet.none ? BRIGADE.DIETS.filter(need => m.diet.needs.includes(need)) : [];
+/** "Vegetarian, nut allergy. Carries an EpiPen" */
+function dietWords(m) {
+  const needs = dietNeeds(m), words = needs.map((need, i) => i ? need.toLowerCase() : need).join(', ');
+  return needs.length ? words + (m.diet.notes ? '. ' + m.diet.notes : '') : 'No dietary requirements';
+}
+/** HTML for one person: what they need, or that they haven't said. */
+const dietLine = m => !hasDiet(m) ? '<span class="tag w">Dietary requirements not filled in</span>'
+  : dietNeeds(m).some(isAllergy) ? `<span class="tag r">Allergy</span> ${esc(dietWords(m))}` : esc(dietWords(m));
+
+/** The tick boxes. "shown" is the member whose answers are filled in, or null to leave them empty. */
+function dietFields(prefix, shown) {
+  const box = (id, text, on, name) => `<label class="dietbox"><input type="checkbox" id="${prefix}-${id}" data-c="diet" data-x="${prefix}|${name}"${on ? ' checked' : ''}> ${text}</label>`;
+  return html`<div role="group" aria-label="Dietary requirements">${box('diet-none', 'No dietary requirements', shown && shown.diet && shown.diet.none, 'none')}
+    <div class="diets">${BRIGADE.DIETS.map((need, i) => box('diet-' + i, need, shown && dietNeeds(shown).includes(need), 'need'))}</div></div>
+    <label for="${prefix}-diet-notes">Details, such as how serious an allergy is</label><input id="${prefix}-diet-notes" maxlength="300" autocomplete="off" value="${esc((shown && shown.diet && shown.diet.notes) || '')}">`;
+}
+const dietInputs = prefix => ['none', 'notes', ...BRIGADE.DIETS.keys()].map(id => byId(prefix + '-diet-' + id));
+/** What the boxes say: { diet } with null for nothing ticked, or { problem } to tell the person. */
+function readDiet(prefix) {
+  const needs = BRIGADE.DIETS.filter((need, i) => byId(prefix + '-diet-' + i).checked), notes = typed(prefix + '-diet-notes');
+  if (byId(prefix + '-diet-none').checked) return { diet: { none: true } };
+  if (!needs.length) return notes ? { problem: 'Tick the box the details are about' } : { diet: null };
+  if (needs.includes('Other allergy') && !notes) return { problem: 'Type what the other allergy is in the details box' };
+  return { diet: { needs, notes } };
+}
+
+/** The part of the FCC email about meals. Only people with a seat, allergies first. */
+function dietEmailText(event) {
+  const crew = seatsIn(event).map(s => ({ ...s, who: member(s.id), name: crewMember(event, s.id).name, truckName: appliance(s.truck).name }));
+  const needing = crew.filter(c => dietNeeds(c.who).length), unknown = crew.filter(c => !hasDiet(c.who));
+  const allergic = needing.filter(c => dietNeeds(c.who).some(isAllergy)), others = needing.filter(c => !allergic.includes(c));
+  const counts = BRIGADE.DIETS.map(need => [needing.filter(c => dietNeeds(c.who).includes(need)).length, need.toLowerCase()]).filter(([n]) => n).map(([n, need]) => n + ' ' + need);
+  const line = (c, mark) => mark + c.name + ', ' + c.truckName + ': ' + dietWords(c.who);
+  return ['DIETARY REQUIREMENTS', crew.length + ' crew: ' + (counts.join(', ') || (unknown.length ? 'none recorded' : 'no dietary requirements'))]
+    .concat(needing.length ? [''] : [], allergic.map(c => line(c, '*** ALLERGY *** ')), others.map(c => line(c, '')))
+    .concat(unknown.length ? ['', 'Not provided: ' + unknown.map(c => c.name).join(', ')] : []).join('\n');
+}
+
+// What the FCC was last told, to notice when the crew or someone's requirements change afterwards.
+// The requirements themselves are not copied: only a scramble, enough to see that they are different.
+function scramble(text) {
+  let n = 5381;
+  for (const c of text) n = (n * 33 ^ c.codePointAt(0)) >>> 0;
+  return n.toString(36);
+}
+const dietMark = (event, id) => scramble(event.id + '|' + id + '|' + (hasDiet(member(id)) ? dietWords(member(id)) : ''));
+const toldFcc = event => ({ at: Date.now(), crew: Object.fromEntries(seatsIn(event).map(s => [s.truck + '|' + s.seat, s.id])), diet: Object.fromEntries(seatsIn(event).map(s => [s.id, dietMark(event, s.id)])) });
+/** What has changed since the last FCC email, such as "the crew", or '' if nothing. Not for events long over. */
+function fccOutOfDate(event) {
+  const told = event.fccSent;
+  if (!told || !told.crew || event.cancelled || event.date < addDays(today(), -7)) return '';
+  const now = toldFcc(event), seats = o => Object.entries(o).map(String).sort().join();
+  const diets = Object.keys(now.diet).some(id => member(id) && told.diet && told.diet[id] && told.diet[id] !== now.diet[id]);
+  return [seats(told.crew) !== seats(now.crew) && 'the crew', diets && 'dietary requirements'].filter(Boolean).join(' and ');
+}
+const FCC_OLD_TAG = '<span class="tag r">FCC needs an updated email</span>';
+
 const CANCELLED_TAG = '<span class="tag">Cancelled</span>'; // events are cancelled on the calendar page
 const deploymentDot = n => `<span class="dot ${n >= 4 ? 'd2' : n >= 2 ? 'd1' : 'd0'}"></span>`;
 
@@ -258,7 +334,8 @@ function addEmail(to, subj, body) {
   const at = new Date().toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Sydney' });
   db.outbox.unshift({ id: newId(), at, to, subj, body: body + SIGN_OFF });
 }
-function crewEmailText(event) {
+/** withDiets is only for the FCC. No other email may include dietary requirements. */
+function crewEmailText(event, withDiets) {
   const approver = db.members.find(m => m.name === event.approver);
   const trucks = event.vehicles.map(id => {
     const truck = appliance(id), seats = event.assign[id] || {};
@@ -268,7 +345,7 @@ function crewEmailText(event) {
     }).join('\n');
   }).join('\n\n');
   return 'Crew assignment: ' + event.name + '\n' + event.type + ' · ' + fullDay(event.date) + (event.location ? ' · ' + event.location : '') +
-    '\n\n' + trucks + (event.notes ? '\n\nNotes: ' + event.notes : '') +
+    '\n\n' + trucks + (withDiets ? '\n\n' + dietEmailText(event) : '') + (event.notes ? '\n\nNotes: ' + event.notes : '') +
     '\n\nApproved by: ' + (event.approver ? event.approver + (approver ? ' (' + approver.role + ')' : '') : 'not yet approved');
 }
 
@@ -320,6 +397,8 @@ const TABS = {
   exec: [['dash', 'Dashboard'], ['members', 'Members'], ['joining', 'Joining and leaving'], ['crews', 'Crews'], ['att', 'Attendance'], ['vote', 'Voting'], ['emails', 'Email previews'], ['settings', 'Settings']],
   kiosk: []
 };
+const TAB_NEEDS = { emails: 'emails', settings: 'settings' };
+const tabsOf = mode => TABS[mode].filter(([id]) => (id !== 'myatt' || !onMemberCode()) && (!TAB_NEEDS[id] || can(TAB_NEEDS[id])));
 const firstTab = mode => TABS[mode][0] ? TABS[mode][0][0] : '';
 const views = {};
 const popup = Hub.dialog(byId('modal'));
@@ -334,7 +413,7 @@ function render() {
     byId('m-' + mode).setAttribute('aria-pressed', ui.mode === mode);
   });
   byId('tabs').style.display = TABS[ui.mode].length ? '' : 'none';
-  update(byId('tabs').firstElementChild, TABS[ui.mode].map(([id, label]) =>
+  update(byId('tabs').firstElementChild, tabsOf(ui.mode).map(([id, label]) =>
     `<button data-a="tab" data-x="${id}"${ui.tab === id ? ' class="on" aria-current="page"' : ''}>${label}</button>`).join(''));
 
   const view = views[ui.mode === 'kiosk' ? 'kiosk' : ui.tab] || views.dash;
@@ -377,11 +456,11 @@ views.home = () => {
   const me = member(ui.me), thisYear = db.attendance.filter(v => v.mid === me.id && isThisYear(v.date));
   return html`${memberHeading()}
     <div class="figs">
-      ${figure(thisYear.length, 'Visits logged this year')}
-      ${figure(Math.round(totalHours(thisYear)), 'Hours this year')}
+      ${!onMemberCode() && figure(thisYear.length, 'Visits logged this year')}
+      ${!onMemberCode() && figure(Math.round(totalHours(thisYear)), 'Hours this year')}
       ${figure(recentDeployments()[me.id] || 0, 'Of the last 5 deployments')}
     </div>
-    ${isRecruit(me) && joiningChecklist(me)}
+    ${isRecruit(me) && !onMemberCode() && joiningChecklist(me)}
     <div class="g2">
       <div class="card"><h2>Upcoming events</h2><p class="note">Tell the crew leaders you can go. They still pick the final crew.</p>
         <div class="list">${upcomingEvents().map(e => upcomingEvent(e, me)).join('') || '<div class="mute">No events coming up.</div>'}</div></div>
@@ -411,6 +490,19 @@ function mySeats(me) {
   })}</div>`;
 }
 
+const myContactFields = me => onMemberCode() ? html`
+        <label for="me-phone">New phone number</label><input id="me-phone" value="" inputmode="tel" autocomplete="off">
+        <div class="row" style="margin-top:14px"><button class="p" type="submit">Save my details</button></div></form>
+        <p class="note">Only the executive can see saved phone numbers and emails, so yours aren't shown here. Leave this empty if your number hasn't changed. Only Personnel can change your email.</p>` : html`
+        <label for="me-email">Email</label><input id="me-email" value="${esc(me.email)}" disabled>
+        <label for="me-phone">Phone</label><input id="me-phone" value="${esc(me.phone)}" inputmode="tel">
+        <div class="row" style="margin-top:14px"><button class="p" type="submit">Save my details</button></div></form>
+        <p class="note">Only Personnel can change your email.</p>`;
+
+const myDietCard = me => html`<div class="card"><h2>Dietary requirements</h2><p class="note">Shared with the Fire Control Centre when you're on a crew, so they can arrange meals.</p>
+        <form id="f-diet">${dietFields('me', onMemberCode() ? null : me)}<div class="row" style="margin-top:14px"><button class="p" type="submit">Save dietary requirements</button></div></form>
+        ${onMemberCode() && '<p class="note" style="margin-top:12px">Only the executive can see saved answers, so yours aren\'t shown here. To change them, fill this in again: it replaces what was saved.</p>'}</div>`;
+
 views.profile = () => {
   const me = member(ui.me);
   const skillGroup = group => html`<h3 style="margin:12px 0 6px;font-size:18px">${group.group}</h3><div>
@@ -420,13 +512,10 @@ views.profile = () => {
       <div class="card"><h2>My qualifications</h2><p class="note">Only executives can change these. Ask the Captain or a Deputy if something is missing.</p>
         ${BRIGADE.SKILLS.map(skillGroup)}
         <p class="small mute" style="margin-top:14px">Role: ${esc(me.role || 'Member')} · Joined ${fullDay(me.joined)} · Member ID ${me.id}</p></div>
-      <div class="card"><h2>My contact details</h2><form id="f-me">
-        <label for="me-email">Email</label><input id="me-email" value="${esc(me.email)}" disabled>
-        <label for="me-phone">Phone</label><input id="me-phone" value="${esc(me.phone)}" inputmode="tel">
-        <div class="row" style="margin-top:14px"><button class="p" type="submit">Save my details</button></div></form>
-        <p class="note">Only Personnel can change your email.</p>
-        ${LIVE && '<button class="s" data-a="forget">Forget the access code on this device</button>'}
+      <div class="card"><h2>My contact details</h2><form id="f-me">${myContactFields(me)}
+        ${LIVE && '<button class="s" data-a="forget">' + (signedInAs ? 'Sign out on this device' : 'Forget the access code on this device') + '</button>'}
       </div>
+      ${myDietCard(me)}
     </div>`;
 };
 
@@ -467,7 +556,9 @@ function weeklyVisits() {
 views.dash = () => {
   const overdue = overdueTasks(), leaving = stillLeaving(), weeks = weeklyVisits(), most = largest(weeks.map(w => w.count));
   const toCheck = db.attendance.filter(v => v.flag).length;
+  const fccOld = db.events.filter(fccOutOfDate);
   return html`<h1 style="margin-bottom:16px">Brigade at a glance</h1>
+    ${fccOld.map(e => `<div class="banner" data-key="fcc${e.id}">The FCC needs an updated email for ${esc(e.name)}: ${fccOutOfDate(e)} changed since the last one. <button class="s" data-a="openEv" data-x="${e.id}">Open crew</button></div>`)}
     <div class="figs">
       ${figure(activeMembers().length, 'Active members')}
       ${figure(db.members.filter(isRecruit).length, 'Recruits in training')}
@@ -498,18 +589,18 @@ views.members = () => {
     `<span class="row" style="flex-wrap:nowrap"><span class="av" aria-hidden="true">${esc(initials(m))}</span><b>${esc(m.name)}</b></span>`,
     esc(m.role || 'Member'), esc(skillSummary(m)), `<span class="tag ${m.status === 'Active' ? 'o' : 'w'}">${esc(m.status)}</span>`, esc(m.access),
     `<button class="s" data-a="editM" data-x="${m.id}" aria-label="Edit ${esc(m.name)}">Edit</button>`] }));
-  return html`<div class="row" style="margin-bottom:14px"><h1 class="sp">Members</h1><button class="p" data-a="onboard">Add new member</button></div>
+  return html`<div class="row" style="margin-bottom:14px"><h1 class="sp">Members</h1>${can('members') && '<button class="p" data-a="onboard">Add new member</button>'}</div>
     <div class="card"><label for="q">Search by name, role or skill</label><input id="q" data-c="q" value="${esc(ui.q)}" placeholder="e.g. BAO, Deputy, Sam">
       <div style="margin-top:10px">${table(['Name', 'Role', 'Qualifications', 'Status', 'Access', ''], rows)}</div>
       <p class="note">${found.length} of ${db.members.length} members. Sample names, not real people.</p></div>`;
 };
 
 views.joining = () => {
-  const markDone = (action, person, team) => `<button class="s" data-a="${action}" data-x="${person.id}|${team.id}" aria-label="Mark done: ${team.name}, ${esc(person.name)}">Mark done</button>`;
+  const markDone = (action, person, team) => !can('joining') ? '<span class="tag">Waiting</span>' : `<button class="s" data-a="${action}" data-x="${person.id}|${team.id}" aria-label="Mark done: ${team.name}, ${esc(person.name)}">Mark done</button>`;
   const done = day => `<span class="tag o">Done ${shortDay(day)}</span>`;
   const joining = m => html`<div class="card" data-key="join${m.id}"><div class="row"><h3 class="sp">${esc(m.name)}</h3><span class="tag w">Joining, day ${daysSince(m.joined)}</span></div>
     ${BRIGADE.JOINING_TEAMS.map(t => html`<div class="task"><span class="sp">${t.name}</span>${m.onboard[t.id] ? done(m.onboard[t.id]) : (daysSince(m.joined) > 7 ? '<span class="tag r">Overdue</span>' : '') + markDone('ack', m, t)}</div>`)}
-    <button class="g" style="margin-top:12px;width:100%" data-a="ffDone" data-x="${m.id}">FF course passed: make active</button></div>`;
+    ${can('joining') && `<button class="g" style="margin-top:12px;width:100%" data-a="ffDone" data-x="${m.id}">FF course passed: make active</button>`}</div>`;
   const leaving = a => html`<div class="card" data-key="leave${a.id}"><div class="row"><h3 class="sp">${esc(a.name)}</h3><span class="tag r">Leaving, day ${daysSince(a.left)}</span></div>
     ${BRIGADE.LEAVING_TEAMS.map(t => html`<div class="task"><span class="sp">${t.name}</span>${a.offboard[t.id] ? done(a.offboard[t.id]) : markDone('ackOff', a, t)}</div>`)}</div>`;
   return html`<h1 style="margin-bottom:6px">Joining and leaving</h1><p class="note">Each team taps Done when its task is finished. Teams that haven't after 7 days get a daily reminder email.</p>
@@ -527,7 +618,7 @@ views.crews = () => {
   const events = db.events.slice().sort((a, b) => b.date.localeCompare(a.date)), gone = recentDeployments();
   const members = activeMembers().sort((a, b) => (gone[b.id] || 0) - (gone[a.id] || 0) || byName(a, b));
   return html`<div class="row" style="margin-bottom:14px"><h1 class="sp">Crews</h1><button class="p" data-a="newEv">New event</button></div>
-    <div class="card"><div class="list">${events.map(e => html`<div data-key="event${e.id}"><div class="who"><b>${esc(e.name)}</b><span class="small mute">${esc(e.type)} · ${shortDay(e.date)} · ${applianceNames(e)}</span></div>${e.cancelled ? CANCELLED_TAG : STATUS_TAGS[e.status]}<button class="s" data-a="openEv" data-x="${e.id}" aria-label="Open ${esc(e.name)}">Open</button></div>`)}</div></div>
+    <div class="card"><div class="list">${events.map(e => html`<div data-key="event${e.id}"><div class="who"><b>${esc(e.name)}</b><span class="small mute">${esc(e.type)} · ${shortDay(e.date)} · ${applianceNames(e)}</span></div>${fccOutOfDate(e) && FCC_OLD_TAG}${e.cancelled ? CANCELLED_TAG : STATUS_TAGS[e.status]}<button class="s" data-a="openEv" data-x="${e.id}" aria-label="Open ${esc(e.name)}">Open</button></div>`)}</div></div>
     <div class="card"><h2>Who has gone lately</h2><p class="note">Deployments in the last 5 committed events. Green 0 to 1, yellow 2 to 3, red 4 or more.</p>
       <div class="chips">${members.map(m => `<span class="tag">${deploymentDot(gone[m.id] || 0)} ${esc(m.name)} ${gone[m.id] || 0}</span>`)}</div></div>`;
 };
@@ -582,7 +673,7 @@ function seatsStep(event) {
     const seatRow = seat => {
       const here = seats[seat], left = here && !pool.some(m => m.id === here); // someone who has left still holds the seat
       return html`<div class="seat"><b>${seat}</b><select data-c="seat" data-x="${id}|${seat}" aria-label="${esc(truck.name + ' ' + seat)}"><option value="">Unassigned</option>
-        ${left && `<option value="${here}" selected>${esc(crewMember(event, here).name)}</option>`}${pool.map(m => choice(m, here))}</select></div>`;
+        ${left && `<option value="${here}" selected>${esc(crewMember(event, here).name)}</option>`}${pool.map(m => choice(m, here))}</select></div>${here && `<div class="small mute dietseat">${dietLine(member(here))}</div>`}`;
     };
     return html`<div class="veh" data-key="${id}"><h3 class="${truck.colour}">${esc(truck.name)}<small>${Object.values(seats).filter(Boolean).length} of ${truck.seats.length}</small></h3>${truck.seats.map(seatRow)}</div>`;
   };
@@ -596,20 +687,37 @@ function seatsStep(event) {
 function reviewStep(event) {
   const emails = db.settings.emails;
   return html`${crewHeading(event, 3)}<div class="g2">
-    <div class="card"><h2>Crew email preview</h2><div class="mail">${esc(crewEmailText(event) + SIGN_OFF)}</div></div>
+    <div class="card"><h2>Crew email preview</h2><div class="mail">${esc(crewEmailText(event, true) + SIGN_OFF)}</div></div>
     <div>
+      ${dietCard(event)}
       <div class="card"><h2>Send</h2>
-        <p class="small">To: ${esc(emails.fcc)} (FCC)<br>For review: ${esc(emails.captain)}, ${esc(emails.dc)}</p>${sendOptions(event)}</div>
+        ${can('settings') && `<p class="small">To: ${esc(emails.fcc)} (FCC)<br>For review: ${esc(emails.captain)}, ${esc(emails.dc)}</p>`}<p class="note">Dietary requirements only go to the FCC. The review copy leaves them out.</p>${fccNotice(event)}${sendOptions(event)}</div>
       <div class="row"><button data-a="step" data-x="2">← Back to seats</button><button data-a="delEv">Delete event</button></div>
     </div></div>`;
+}
+/** Shown before sending. A reminder only: it never stops the email. */
+function dietCard(event) {
+  const crew = seatsIn(event), blank = crew.filter(s => !hasDiet(member(s.id)));
+  if (!crew.length) return '';
+  return html`<div class="card"><h2>Dietary requirements</h2>${blank.length > 0 && `<div class="banner">${blank.length} of ${crew.length} crew haven't filled theirs in. You can still send the email.</div>`}
+    <div class="list">${crew.map(s => `<div><div class="who"><b>${esc(crewMember(event, s.id).name)}</b><span class="small">${dietLine(member(s.id))}</span></div></div>`)}</div></div>`;
+}
+/** If something changed after the FCC was told, says so and offers to send the email again. */
+function fccNotice(event) {
+  const changed = fccOutOfDate(event);
+  if (!changed) return '';
+  const again = !isCrewPicked(event) ? ' It goes once this crew is approved again below.' : can('approve') ? '' : ' Ask the Captain or IT Officer to send it.';
+  return html`<div class="banner">The FCC needs an updated email: ${changed} changed since the last one.${again}</div>
+    ${isCrewPicked(event) && can('approve') && '<button class="p" style="width:100%;margin-bottom:12px" data-a="fccAgain">Send updated email to FCC</button>'}`;
 }
 function sendOptions(event) {
   if (event.cancelled) return `<p>${CANCELLED_TAG}</p>`;
   if (event.status === 'committed') return `<p><span class="tag o">Committed</span> Logged to deployment history. Approved by ${esc(event.approver)}.</p>`;
   if (event.status === 'submitted') return `<p><span class="tag">Sent to FCC</span> Approved by ${esc(event.approver)}.</p><button class="g" style="width:100%" data-a="commit">Crew is final: commit</button>`;
-  const approvers = db.members.filter(m => BRIGADE.APPROVERS.includes(m.role)).map(m => m.name);
+  if (signedInAs && !can('approve')) return '<p class="note">This crew needs approval before it goes to the FCC. Only the Captain or IT Officer can approve it.</p>';
+  const approvers = db.members.filter(m => approverRoles().includes(m.role)).map(m => m.name);
   return html`<label for="appr">Approved by</label><select id="appr"><option value="">Choose the approving officer</option>${options(approvers, event.approver)}</select>
-    <p class="note">Only the Captain or Senior Deputy can approve. Their name, and only theirs, goes on the email.</p>
+    <p class="note">Only the Captain or ${signedInAs ? 'IT Officer' : 'Senior Deputy'} can approve. Their name, and only theirs, goes on the email.</p>
     <button class="p" style="width:100%" data-a="submitEv">Send to FCC</button>`;
 }
 
@@ -712,7 +820,7 @@ views.emails = () => html`<h1 style="margin-bottom:10px">Email previews</h1><div
     || '<div class="card"><p>No emails yet. Try adding a member, ticking off a team task, or sending a crew to the FCC.</p></div>'}`;
 
 views.settings = () => html`<h1 style="margin-bottom:16px">Settings</h1><div class="grid">
-  <form class="card" id="f-set"><h2>Email addresses</h2>
+  <form class="card" id="f-set"><h2>Email addresses</h2>${signedInAs && '<p class="note">Where the hub\'s emails go. The addresses officers sign in with are kept in the Google Sheet.</p>'}
     ${BRIGADE.EMAILS.map(e => `<label for="em-${e.id}">${e.name}</label><input id="em-${e.id}" type="email" value="${esc(db.settings.emails[e.id])}">`)}
     <label class="row" style="color:var(--ink);margin-top:14px"><input type="checkbox" id="sending" style="width:auto;min-height:0" disabled> Send real emails (off for the trial)</label>
     <div class="row" style="margin-top:14px"><button class="p" type="submit">Save addresses</button></div></form>
@@ -740,7 +848,8 @@ function demoKioskCard() {
       : '<p><span class="tag r">Not set up</span> No device can log attendance right now.</p><button class="p" data-a="kiosk" data-x="on">Set up this device as the station kiosk</button>'}
     ${SETUP_NOTE}</div>`;
 }
-const thisDeviceCard = () => html`<div class="card"><h2>This device</h2><p class="note">This device remembers the executive access code. Forget it on a shared or borrowed device.</p><button data-a="forget">Forget the code on this device</button></div>
+const thisDeviceCard = () => html`<div class="card"><h2>This device</h2>${signedInAs ? `<p class="note">Signed in as ${esc(signedInAs)}. Sign out on a shared or borrowed device.</p><button data-a="forget">Sign out</button>`
+    : '<p class="note">This device remembers the executive access code. Forget it on a shared or borrowed device.</p><button data-a="forget">Forget the code on this device</button>'}</div>
   ${!db.members.length && '<div class="card"><h2>Sample data</h2><p class="note">The sheet is empty. Load 25 placeholder members, a few crew events and 8 weeks of sample attendance to try the hub. Delete those rows in the Sheet when you are done.</p><button class="p" data-a="sample">Load sample data</button></div>'}`;
 
 // ── Station iPad sign-in ────────────────────────────────────────────────────
@@ -810,7 +919,7 @@ const actions = {
   tab(tab) { if (ui.locked) return; Object.assign(ui, { tab, ev: null }); render(); scrollTo(0, 0); },
 
   // Member view
-  forget() { TH.signOut(); location.reload(); },
+  forget() { if (!TH.leave) { TH.signOut(); location.reload(); return; } TH.leave().then(() => location.reload()); },
   selfAvail(id) {
     const event = db.events.find(e => e.id === Number(id)), was = event.selfAvail.includes(ui.me);
     event.selfAvail = was ? event.selfAvail.filter(x => x !== ui.me) : event.selfAvail.concat(ui.me);
@@ -829,13 +938,15 @@ const actions = {
     const m = member(id);
     if (!m) { toast(GONE); return; }
     ui.mSel = m.id;
-    const skill = s => `<button type="button" class="chip ${m.skills.includes(s) ? 'on' : ''}" aria-pressed="${m.skills.includes(s)}" data-a="chip" data-x="${esc(s)}">${esc(s)}</button>`;
+    const skill = s => `<button type="button" class="chip ${m.skills.includes(s) ? 'on' : ''}" aria-pressed="${m.skills.includes(s)}" data-a="chip" data-x="${esc(s)}"${off('skills')}>${esc(s)}</button>`;
+    const off = area => can(area) ? '' : ' disabled', nothing = !['members', 'contacts', 'skills'].some(can);
     openPopup(m.name, html`<form id="f-m">
-      <div class="grid"><div><label for="m-role">Brigade role</label><select id="m-role"><option value="">Member</option>${options(BRIGADE.EXEC_ROLES, m.role)}</select></div>
-        <div><label for="m-access">Hub access</label><select id="m-access">${options(ACCESS_LEVELS, m.access)}</select></div></div>
-      <div class="grid"><div><label for="m-email">Email</label><input id="m-email" type="email" value="${esc(m.email)}"></div><div><label for="m-phone">Phone</label><input id="m-phone" value="${esc(m.phone)}"></div></div>
+      <div class="grid"><div><label for="m-role">Brigade role</label><select id="m-role"${off('members')}><option value="">Member</option>${options(BRIGADE.EXEC_ROLES, m.role)}</select></div>
+        <div><label for="m-access">Hub access</label><select id="m-access"${off('members')}>${options(ACCESS_LEVELS, m.access)}</select></div></div>
+      <div class="grid"><div><label for="m-email">Email</label><input id="m-email" type="email" value="${esc(m.email)}"${off('contacts')}></div><div><label for="m-phone">Phone</label><input id="m-phone" value="${esc(m.phone)}"${off('contacts')}></div></div>
+      <label>Dietary requirements</label><p class="note">Only the executive can see these. They go to the FCC with the crew email.</p>${dietFields('m', m)}
       <label>Qualifications</label>${BRIGADE.SKILLS.map(g => html`<div class="small mute" style="margin:8px 0 4px">${g.group}</div><div class="chips" role="group" aria-label="${g.group}">${g.list.map(skill)}</div>`)}
-      <div class="row" style="margin-top:16px"><button type="button" data-a="offboard" data-x="${m.id}">Member is leaving</button><span class="sp"></span><button type="button" data-a="close">Cancel</button><button class="p" type="submit">Save</button></div></form>`);
+      <div class="row" style="margin-top:16px">${can('members') && `<button type="button" data-a="offboard" data-x="${m.id}">Member is leaving</button>`}<span class="sp"></span><button type="button" data-a="close">Cancel</button>${!nothing && '<button class="p" type="submit">Save</button>'}</div></form>`);
   },
   chip(skill, button) { button.setAttribute('aria-pressed', button.classList.toggle('on')); },
   offboard(id) {
@@ -910,10 +1021,17 @@ const actions = {
     if (!approver) { toast('Choose the approving officer first'); return; }
     if (!seatsIn(event).length) { toast('Assign at least one seat first'); return; }
     Object.assign(event, { approver, status: 'submitted' });
-    const subject = 'Crew assignment: ' + event.name + ', ' + shortDay(event.date), text = crewEmailText(event);
-    addEmail(emails.fcc, subject, text);
-    addEmail(emails.captain + ', ' + emails.dc, 'For review: ' + subject, text);
+    const subject = (event.fccSent ? 'UPDATED: ' : '') + 'Crew assignment: ' + event.name + ', ' + shortDay(event.date);
+    addEmail(emails.fcc, subject, crewEmailText(event, true));
+    addEmail(emails.captain + ', ' + emails.dc, 'For review: ' + subject, crewEmailText(event));
+    event.fccSent = toldFcc(event);
     saveAndRender(); toast('Crew email previewed for the FCC and officers');
+  },
+  fccAgain() {
+    const event = currentEvent();
+    addEmail(db.settings.emails.fcc, 'UPDATED: Crew assignment: ' + event.name + ', ' + shortDay(event.date), crewEmailText(event, true));
+    event.fccSent = toldFcc(event);
+    saveAndRender(); toast('Updated crew email previewed for the FCC');
   },
   commit() { currentEvent().status = 'committed'; saveAndRender(); toast('Committed. Added to deployment history.'); },
   delEv() {
@@ -947,7 +1065,7 @@ const actions = {
       db.settings.kiosk = { on: x === 'on', since: today() };
       saveAndRender(); toast(x === 'on' ? 'This device is now the station kiosk' : 'Kiosk revoked. The old key no longer works.');
     } else if (x === 'on') {
-      openPopup('Make this device a station kiosk?', html`<p>This device will lock to station sign-in and forget the executive code. Other station iPads keep working. Do this on the station iPad.</p>
+      openPopup('Make this device a station kiosk?', html`<p>This device will lock to station sign-in and ${signedInAs ? 'sign you out' : 'forget the executive code'}. Other station iPads keep working. Do this on the station iPad.</p>
         <form id="f-kiosk"><label for="k-name">Name for this iPad</label><input id="k-name" maxlength="40" autocomplete="off" placeholder="e.g. Front entrance"><p class="note">The name shows in Settings, so you can tell the iPads apart.</p>${cancelRow('Yes, set it up', 'type="submit" data-a="kioskGo"')}</form>`);
     } else {
       TH.call('kioskRevoke', { id: button.dataset.id }).then(() => store.reload()).then(() => toast('Kiosk revoked. The old key no longer works.'), e => toast(e.message));
@@ -1011,6 +1129,13 @@ const choices = {
   kq(text) { ui.kq = text; render(); },
   month(month) { ui.month = month; render(); },
   vy(year) { ui.vy = Number(year); render(); },
+  /** "No dietary requirements" and the others can't both be ticked. */
+  diet(value, box) {
+    const [prefix, name] = box.dataset.x.split('|');
+    if (!box.checked) return;
+    dietInputs(prefix).filter(other => other.type === 'checkbox' && (name === 'none' ? other !== box : other.id === prefix + '-diet-none')).forEach(other => { other.checked = false; });
+    if (name === 'none') byId(prefix + '-diet-notes').value = '';
+  },
   seat(id, select) {
     const event = currentEvent(), [truck, seat] = select.dataset.x.split('|');
     event.assign[truck] = event.assign[truck] || {};
@@ -1027,9 +1152,17 @@ const typed = id => byId(id).value.trim();
 
 const forms = {
   'f-me'() {
+    if (onMemberCode() && !typed('me-phone')) { toast('Type your new phone number first'); return; }
     takeEdits(member(ui.me), { phone: 'me-phone' });
-    byId('f-me').reset(); // the box then fills from the saved record
+    byId('f-me').reset(); // the box then fills from the saved record, or is left empty for a member
     saveAndRender(); toast('Your details are saved');
+  },
+  'f-diet'() {
+    const answer = readDiet('me');
+    if (answer.problem || !answer.diet) { toast(answer.problem || 'Tick what applies, or "No dietary requirements"'); return; }
+    member(ui.me).diet = answer.diet;
+    byId('f-diet').reset();
+    saveAndRender(); toast('Your dietary requirements are saved');
   },
   'f-on'() {
     const first = typed('on-first'), name = first + ' ' + typed('on-last'), email = typed('on-email'), phone = typed('on-phone'), emails = db.settings.emails;
@@ -1044,7 +1177,10 @@ const forms = {
   'f-m'() {
     const m = member(ui.mSel);
     if (!m) { popup.close(); toast(GONE); return; }
+    const dietChanged = dietInputs('m').some(isEdited), answer = readDiet('m');
+    if (dietChanged && answer.problem) { toast(answer.problem); return; }
     takeEdits(m, { role: 'm-role', access: 'm-access', email: 'm-email', phone: 'm-phone' });
+    if (dietChanged) m.diet = answer.diet;
     const chips = [...byId('f-m').querySelectorAll('.chip')], off = chips.filter(c => !c.classList.contains('on')).map(c => c.dataset.x), on = chips.filter(c => c.classList.contains('on')).map(c => c.dataset.x);
     m.skills = [...new Set(m.skills.filter(s => !off.includes(s)).concat(on))];
     popup.close(); saveAndRender(); toast('Saved ' + m.name);
@@ -1120,7 +1256,7 @@ function openLinkedCrew() {
   if (link && !ui.locked && isExecRole()) actions.openEv(link[1]);
 }
 /** The executive screens need the executive code. */
-function keepMembersOut() { if (role === 'member' && ui.mode === 'exec') Object.assign(ui, { mode: 'member', tab: 'home', ev: null }); }
+function keepMembersOut() { if (role === 'member' && (ui.mode === 'exec' || ui.tab === 'myatt')) Object.assign(ui, { mode: 'member', tab: 'home', ev: null }); }
 addEventListener('hashchange', () => { if (!ui || (LIVE && !role)) return; openLinkedView(); keepMembersOut(); render(); openLinkedCrew(); });
 
 // ── Demo: sample data kept in this browser ──────────────────────────────────
@@ -1158,8 +1294,11 @@ const emptyBrigade = () => ({ members: [], archived: [], events: [], attendance:
 
 function fromSheet(data, info) {
   role = info.role;
+  signedInAs = info.as || '';
   olderMonths = ((info.older && info.older.Attendance) || { months: [] }).months.slice();
   const settings = emptyBrigade().settings;
+  // A role that can't see the addresses still sends emails, such as to the joining teams. The backend looks these up.
+  if (role === 'exec' && !can('settings')) BRIGADE.EMAILS.forEach(e => { settings.emails[e.id] = 'setting:' + e.id; });
   (data.Settings || []).forEach(r => { if (r.id.startsWith('email.')) settings.emails[r.id.slice(6)] = r.value; });
   settings.kiosk.on = role === 'kiosk';
   settings.kioskServer = info.kioskStatus || { on: false };
@@ -1250,12 +1389,14 @@ function sampleBrigade() {
     ['Tom Becker', '', 'Member', []]
   ];
   const FIRST_RECRUIT = 22;
+  // Who has said what they can eat, by their place in the list above. The rest haven't filled it in.
+  const diets = { 9: { needs: ['Nut allergy'], notes: 'Severe. Carries an EpiPen.' }, 10: { needs: ['Vegetarian'], notes: '' }, 12: { needs: ['Gluten free'], notes: 'Coeliac.' }, 2: { needs: ['Vegetarian', 'Dairy free'], notes: '' }, 0: { none: true }, 1: { none: true }, 14: { none: true }, 15: { none: true }, 17: { none: true }, 18: { none: true } };
   const members = people.map(([name, position, access, skills], i) => {
     const recruit = i >= FIRST_RECRUIT, first = i === FIRST_RECRUIT, team = n => first ? daysAgo(n) : '';
     return { id: i + 1, name, role: position, access, skills, status: recruit ? 'Recruit' : 'Active',
       email: name.split(' ')[0].toLowerCase() + '@example.com', phone: '0400 555 ' + pad(10 + i) + '0',
       joined: daysAgo(recruit ? (first ? 11 : 3) : 400 + i * 97),
-      onboard: recruit ? { training: team(9), social: team(8), o365: '', personnel: team(10) } : null };
+      onboard: recruit ? { training: team(9), social: team(8), o365: '', personnel: team(10) } : null, diet: diets[i] || null };
   });
   const active = members.filter(m => m.status === 'Active');
   const pick = (n, except = []) => {

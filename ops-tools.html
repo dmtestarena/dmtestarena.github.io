@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Terrey Hills Ops Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Serif+4:ital,wght@1,400;1,500&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* The header and cards match the Home page, index.html */
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#1a1a1a;color:#fff;border-bottom:5px solid var(--red)}
+.hd{max-width:720px;margin:auto;padding:22px max(16px,4vw);display:flex;gap:18px;align-items:center}
+.badge{width:76px;height:76px;flex:none}
+.name{font:600 clamp(30px,7vw,40px)/1.05 Oswald,"Arial Narrow",sans-serif}
+.sub{font:500 clamp(13px,3vw,16px)/1.2 Oswald,sans-serif;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;margin-top:6px}
+main{max-width:720px;margin:auto;padding:14px max(16px,4vw) 40px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600;text-decoration:none}
+.back:hover{text-decoration:underline}
+h1{margin:4px 0 16px;font:600 clamp(26px,6vw,34px)/1.1 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+
+/* Always two columns, on a phone too */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,18px)}
+.tile{display:block;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--line);border-top:8px solid var(--red);border-radius:18px;padding:22px 10px 20px;transition:transform .12s}
+.tile:hover{transform:translateY(-2px)}
+.tile:focus-visible,.back:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.ic{font-size:44px;line-height:1;display:block;height:52px}
+.tile b{display:block;font:700 clamp(17px,4.6vw,25px)/1.15 Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-top:12px}
+.tile i{display:block;font:italic 400 clamp(14px,3.3vw,17px)/1.3 "Source Serif 4",Georgia,serif;color:var(--mute);margin-top:8px}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+
+h2{font:600 17px Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin:28px 0 6px}
+ul{margin:6px 0 12px;padding-left:20px}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="badge"><img class="logo" src="logo.webp" alt="Terrey Hills Brigade logo"></div>
+  <div><div class="name">Terrey Hills RFB</div><div class="sub">Ops Tools</div></div>
+</div></header>
+
+<main>
+  <a class="back" href="index.html">← Back to hub</a>
+  <h1>Ops Tools</h1>
+  <div class="grid">
+    <a class="tile" href="hydrants.html"><span class="ic" aria-hidden="true">🚰</span><b>Hydrants</b><i>Locate &amp; log hydrants</i></a>
+    <a class="tile" href="trails.html"><span class="ic" aria-hidden="true">🌲</span><b>Fire Trails</b><i>Trail map, gates &amp; keys</i></a>
+    <a class="tile" href="weather-board.html"><span class="ic" aria-hidden="true">📺</span><b>Station Weather Board</b><i>Full-screen station wallboard</i></a>
+  </div>
+  <h2>Still to add</h2>
+  <ul><li>Fire behaviour quick reference</li></ul>
+</main>
+<script src="shared.js"></script>
+</body>
+</html>

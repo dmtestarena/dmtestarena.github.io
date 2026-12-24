@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Terrey Hills Station Weather Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Every size is in rem, and 1rem follows the size of the screen, so one layout fits a TV and an iPad. */
+:root{color-scheme:dark;font-size:min(1vw,1.42vh);
+--amber:light-dark(#8a5200,#ffc861);--warnbg:light-dark(#fff0cf,#46320a);--grid:light-dark(#00000018,#ffffff1f);
+--t:light-dark(#c0392b,#ff7b6b);--h:light-dark(#2160b0,#6fb1ff);--w:light-dark(#2e7d32,#67cf80);--g:light-dark(#a06a00,#ffc14d)}
+body{background:var(--bg);color:var(--ink);font:500 1.35rem/1.25 Inter,system-ui,sans-serif;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+b,h1,h2,.big{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+header{background:#1a1a1a;color:#fff;border-bottom:.35rem solid var(--red);display:flex;align-items:center;gap:1.2rem;padding:.7rem 1.4rem}
+.badge{width:6rem;height:6rem;flex:none}
+.brand{flex:1}
+h1{margin:0;font-size:3rem;line-height:1.05;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+.brand span{color:var(--gold);font:500 1.35rem Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.fire{text-align:center}
+.fire>div{display:flex;gap:.6rem}
+.fire small{display:block;font-size:1rem;color:#cfc8bd;margin-top:.25rem}
+.fire small.warn{color:#ffc861;font-weight:700}
+.day{border-radius:.7rem;padding:.35rem 1rem .45rem;min-width:12.5rem;color:#1a1a1a}
+.day span{display:block;font:600 1.05rem Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.day b{display:block;font-size:2.3rem;line-height:1.1;text-transform:uppercase;white-space:nowrap}
+.day.none b{font-size:1.6rem;line-height:1.55}
+.day em{display:block;font:700 1rem Inter,sans-serif;background:#b8282e;color:#fff;border-radius:.3rem;margin-top:.2rem;padding:.1rem .3rem}
+.time{text-align:right}
+.time b{display:block;font-size:5rem;line-height:1;font-variant-numeric:tabular-nums}
+.time span{font-size:1.35rem;color:#e8e2d8;white-space:nowrap}
+
+#alerts{display:flex;gap:.7rem;padding:0 1rem}
+#alerts:not(:empty){padding-top:.7rem}
+.alert{flex:1;border-radius:.7rem;padding:.6rem 1.2rem;background:#b8141c;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.alert b{font-size:2.5rem;line-height:1.1;letter-spacing:.03em;text-transform:uppercase}
+.alert span{font-size:1.4rem;font-weight:600}
+.alert.sys{background:#ffc861;color:#1a1a1a}
+
+main{flex:1;min-height:0;display:grid;grid-template-columns:23fr 50fr 27fr;gap:.8rem;padding:.8rem 1rem .5rem}
+.col{display:flex;flex-direction:column;gap:.8rem;min-height:0}
+.panel{background:var(--card);border:1px solid var(--line);border-top:.35rem solid var(--red);border-radius:.8rem;padding:.7rem 1rem .6rem;display:flex;flex-direction:column;min-height:0}
+.fill{flex:1}
+h2{margin:0 0 .35rem;font-size:1.6rem;line-height:1.1;letter-spacing:.05em;text-transform:uppercase}
+.src{font-size:1rem;color:var(--mute);margin-top:auto;padding-top:.35rem}
+.warn{color:var(--amber);font-weight:700}
+.flag{background:var(--warnbg);color:var(--amber);font-weight:700;font-size:1.2rem;border-radius:.45rem;padding:.35rem .6rem;margin-bottom:.4rem}
+.off{color:var(--mute);font-weight:500}
+
+.now{display:flex;flex-direction:column;justify-content:space-evenly;flex:1;min-height:0}
+.temp{font-size:8rem;line-height:1}
+.temp sup{font-size:.42em;vertical-align:top;position:relative;top:.25em}
+.pair{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:.6rem}
+.pair b{display:block;font-size:2.7rem;line-height:1.1;white-space:nowrap}
+.pair b i,.wind i{font:600 1.2rem Inter,sans-serif;font-style:normal;margin-left:.2rem}
+.cap{font-size:1.1rem;color:var(--mute);font-weight:600}
+.wind{display:flex;align-items:center;gap:1.2rem;border-block:1px solid var(--line);padding:.6rem 0}
+.wind svg{width:10rem;height:10rem;flex:none}
+.wind b{display:block;font-size:4rem;line-height:1;white-space:nowrap}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:1.05rem;color:var(--mute);font-weight:600;text-align:right;padding:0 .3rem .15rem;white-space:nowrap}
+td{font-size:1.42rem;font-weight:600;text-align:right;padding:.2rem .25rem;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tr.old td{color:var(--mute)}
+tr.old td:last-child{color:var(--amber)}
+.charts{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.chart{display:flex;flex-direction:column;min-height:0}
+.chart>div:first-child{font-size:1.15rem;font-weight:700;white-space:nowrap}
+.plot{flex:1;min-height:0;position:relative}
+.plot svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;font-weight:600;fill:var(--mute)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem;text-align:center}
+.week>div{border-left:1px solid var(--line)}
+.week>div:first-child{border-left:0}
+.week u{text-decoration:none;font-size:2.1rem;line-height:1.15;display:block}
+.week b{font-size:1.75rem;line-height:1.15}
+.week b i{font-style:normal;color:var(--mute);font-size:.78em}
+.week small{display:block;font-size:1.05rem;line-height:1.3;white-space:nowrap}
+
+.count{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin-bottom:.5rem}
+.count div{border-radius:.5rem;text-align:center;padding:.3rem .2rem;color:#1a1a1a;font-size:.98rem;line-height:1.1;font-weight:700}
+.count b{display:block;font-size:2.4rem;line-height:1.05}
+.count div.zero{background:var(--in)!important;color:var(--mute)!important}
+#fires{flex:1;min-height:0;overflow:hidden}
+.inc{display:flex;gap:.7rem;border-top:1px solid var(--line);padding:.4rem 0;align-items:center}
+.inc>i{width:.6rem;align-self:stretch;border-radius:.3rem;flex:none}
+.inc>div{flex:1}
+.inc b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.45rem;line-height:1.15}
+.inc small{display:block;font-size:1.1rem;color:var(--mute)}
+.inc strong{font:600 1.6rem/1.1 Oswald,sans-serif;text-align:right;white-space:nowrap}
+.inc strong small{font:600 1.1rem Inter,sans-serif}
+
+footer{display:flex;align-items:center;gap:1.2rem;padding:0 1.2rem .5rem;font-size:1.1rem;color:var(--mute)}
+footer span{flex:1}
+footer a,footer button{color:var(--ink);background:none;border:1px solid var(--line);border-radius:.5rem;padding:.35rem .9rem;text-decoration:none;font-weight:600;white-space:nowrap}
+.theme{background:#2c2c2c;color:#fff;border:1px solid #555;border-radius:.6rem;font-size:1.15rem;font-weight:600;padding:.6rem .8rem;white-space:nowrap}
+
+/* It is made for a landscape TV or iPad. On a phone, or held upright, it becomes one scrolling column. */
+@media(max-width:899px),(orientation:portrait){
+  :root{font-size:min(2.6vw,13px)}
+  body{height:auto;overflow:auto}
+  header{flex-wrap:wrap}.brand{flex:1 1 60%}.fire{order:3;flex:1 0 100%}.fire>div>div{flex:1;min-width:0}.time{flex:1}
+  main{display:flex;flex-direction:column}#alerts{flex-direction:column}
+  h1{font-size:2.5rem}.brand span{font-size:1.15rem;letter-spacing:.08em}
+  td{font-size:1.3rem;padding-inline:.15rem}th{font-size:.9rem;padding-inline:.15rem}td:first-child{white-space:normal}.chart>div:first-child{font-size:1rem}
+  .week small{white-space:normal}
+  .plot{min-height:12rem}.chart{min-height:14rem}
+  footer{flex-wrap:wrap}footer a,footer button,.theme{min-height:44px;display:inline-flex;align-items:center}
+}
+</style>
+</head>
+<body>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<header>
+  <div class="badge"><img class="logo" src="logo.webp" alt="Terrey Hills Brigade logo"></div>
+  <div class="brand"><h1>Terrey Hills RFB</h1><span>Weather &amp; situation board</span></div>
+  <div class="fire" id="fire"></div>
+  <button class="theme" id="theme"></button>
+  <div class="time"><b id="clock"></b><span id="date"></span></div>
+</header>
+<div id="alerts" role="status"></div>
+<main>
+  <div class="col"><section class="panel fill" id="station"></section></div>
+  <div class="col">
+    <section class="panel" id="nearby"></section>
+    <section class="panel fill" id="hours"></section>
+    <section class="panel" id="week"></section>
+  </div>
+  <div class="col"><section class="panel fill" id="incidents"></section></div>
+</main>
+<footer><a href="ops-tools.html">← Ops Tools</a><span id="status"></span><button id="full">⛶ Full screen</button></footer>
+<script src="shared.js"></script>
+<script>
+{
+/* Where the figures come from: Weather.gs fetches public feeds every 10 minutes, and this page asks
+   the hub's backend for them, like weather.html does. No access code is needed: it is all public.
+     stations   Bureau of Meteorology readings at Terrey Hills and four places nearby
+     fire       NSW RFS fire danger ratings and total fire bans
+     forecast   Open-Meteo, by the hour and for 7 days
+     incidents  NSW RFS Fires Near Me, within 60 km
+   Rule: never show made-up or old figures as if they were live. Every panel says where its figures
+   come from and when, and says so when they are old, missing or only an estimate. */
+const { byId, esc, html, ymd, hm, addDays, fromSydney, dateText } = Hub;
+const LIVE = !!(window.TH && TH.live);
+const MINUTE = 60000, HOUR = 60 * MINUTE;
+const ASK_EVERY = 5; // minutes. The backend has something new every 10.
+// How old each feed may be before its panel shows a warning
+const TOO_OLD = { station: HOUR, forecast: HOUR, fire: HOUR, incidents: 40 * MINUTE };
+const USE_READING_FOR = 3 * HOUR; // after this an estimate, if there is one, is more use than the old reading
+
+/* THE WIND CHANGE RULE. The banner shows when, in the next WITHIN hours, the forecast wind
+   turns by at least TURN degrees within 2 hours, stays turned for the hour after, and by then blows
+   at WIND km/h or more, or gusts to GUST km/h or more. One odd hour, there and back, doesn't count. */
+const CHANGE = { WITHIN: 6, TURN: 60, WIND: 20, GUST: 40 };
+
+const DIRECTIONS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const DIRECTION_NAMES = { N: 'northerly', E: 'easterly', S: 'southerly', W: 'westerly', NE: 'north-easterly', SE: 'south-easterly', SW: 'south-westerly', NW: 'north-westerly' };
+// The colours of the Australian Fire Danger Rating System
+const RATINGS = { moderate: '#64bf30', high: '#fedd3a', extreme: '#f78100', catastrophic: '#ad0909', 'no rating': '#ffffff' };
+const LEVELS = [['Emergency Warning', 'Emergency', '#d6001c', '#fff'], ['Watch and Act', 'Watch & Act', '#ff7900'], ['Advice', 'Advice', '#fbe032'], ['Other', 'Other', '#b9c4cc']];
+const STATIONS = [['terrey', 'Terrey Hills'], ['olympic', 'Sydney Olympic Park'], ['gosford', 'Gosford'], ['mangrove', 'Mangrove Mountain'], ['richmond', 'Richmond']];
+
+let board = null;     // the last reply
+let problem = '';     // why the last request failed
+let sampleData = false;
+
+// ── Reading what the backend sends ──────────────────────────────────────────
+
+/** A number, or null when there is no reading. Never 0 for "missing". */
+const reading = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
+/** The Bureau's "20270314190000" and the forecast's "2027-03-14T19:00" are both Sydney clock time. */
+function feedTime(text) {
+  const m = /^(\d{4})-?(\d\d)-?(\d\d)T?(\d\d):?(\d\d)/.exec(String(text || ''));
+  return m ? fromSydney(...m.slice(1).map(Number)) : null;
+}
+const moment = text => { const d = new Date(text || NaN); return isNaN(d) ? null : d; };
+const compass = degrees => degrees === null ? '' : DIRECTIONS[Math.round(degrees / 22.5) % 16];
+const show = (v, unit = '') => v === null || v === undefined ? '–' : v + unit;
+const whole = v => v === null ? null : Math.round(v);
+const isOld = (at, limit) => !at || Date.now() - at > limit;
+function age(at) {
+  const minutes = Math.max(0, Math.floor((Date.now() - at) / MINUTE));
+  return minutes < 60 ? minutes + ' min ago' : minutes < 48 * 60 ? Math.floor(minutes / 60) + ' h ago' : Math.floor(minutes / 1440) + ' days ago';
+}
+const clockOf = at => (ymd(at) === ymd() ? '' : dateText(at, { weekday: 'short' }) + ' ') + hm(at);
+/** The line at the bottom of a panel. */
+const source = (name, at) => html`<div class="src">${name} · ${at ? `<b style="font:inherit;font-weight:700">${clockOf(at)}</b>` : 'no time'}</div>`;
+/** The warning at the top of a panel, or nothing if its figures are fresh. */
+function warning(at, limit, what) {
+  if (!at) return `<div class="flag">⚠ ${what} not available</div>`;
+  return isOld(at, limit) ? `<div class="flag">⚠ ${what} NOT UPDATING. These are from ${clockOf(at)}, ${age(at)}.</div>` : '';
+}
+
+const part = name => (board && board[name]) || {};
+function station(id) {
+  const s = (part('stations').data || {})[id];
+  if (!s) return null;
+  return { at: feedTime(s.t), temp: reading(s.temp), humidity: reading(s.rh), wind: reading(s.spd), gust: reading(s.gust), from: s.dir || '', rain: reading(s.rain), deltaT: reading(s.deltaT), recent: s.recent || [] };
+}
+/** Open-Meteo's figure for right now, used only when the Bureau's station can't be read. */
+function estimate() {
+  const e = board && board.weather && board.weather.estimate, at = e && feedTime(e.t);
+  if (!at || isOld(at, 2 * HOUR)) return null;
+  return { estimate: true, at, temp: reading(e.temp), humidity: reading(e.rh), wind: reading(e.spd), gust: reading(e.gust), from: compass(reading(e.dir)), rain: reading(e.rain), deltaT: null, recent: [] };
+}
+const forecastHours = () => ((part('forecast').data || {}).hours || [])
+  .map(([t, temp, rh, spd, gust, dir]) => ({ at: feedTime(t), temp: reading(temp), humidity: reading(rh), wind: reading(spd), gust: reading(gust), dir: reading(dir) })).filter(h => h.at);
+
+/** The ratings say "today" and "tomorrow", so ones kept from yesterday have to move along a day. */
+function fireDays() {
+  const w = (board && board.weather) || {}, at = w.fdr ? moment(w.fdrAt || w.fetchedAt) : null, today = ymd();
+  let days = [null, null];
+  if (at && ymd(at) === today) days = [w.fdr.today, w.fdr.tomorrow];
+  else if (at && addDays(ymd(at), 1) === today) days = [w.fdr.tomorrow, null];
+  return { at, days: days.map(d => ({ rating: String((d && d.rating) || ''), ban: /yes/i.test((d && d.toban) || '') })) };
+}
+
+const turnBetween = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+/** The first change in the forecast that meets the rule in CHANGE, or null. */
+function windChange(hours, now = Date.now()) {
+  const list = hours.filter(h => h.dir !== null && h.at > now - 2 * HOUR);
+  for (let i = 1; i < list.length; i++) {
+    const h = list[i], after = list[i + 1];
+    if (h.at <= now || h.at > now + CHANGE.WITHIN * HOUR) continue;
+    if (!((h.wind || 0) >= CHANGE.WIND || (h.gust || 0) >= CHANGE.GUST)) continue;
+    if (!after || turnBetween(after.dir, h.dir) > 45) continue;
+    if (list[i - 2] && turnBetween(list[i - 2].dir, h.dir) <= 45) continue; // only going back to what it was
+    const before = [list[i - 1], list[i - 2]].find(b => b && h.at - b.at <= 2 * HOUR && turnBetween(b.dir, h.dir) >= CHANGE.TURN);
+    if (before) return { ...h, was: before.dir };
+  }
+  return null;
+}
+
+// ── Drawing ─────────────────────────────────────────────────────────────────
+
+function drawAlerts() {
+  const out = [], fire = fireDays(), forecast = part('forecast'), at = moment(forecast.at);
+  if (sampleData) out.push('<div class="alert sys"><b>Sample data, not live</b><span>Invented figures to show the layout. The hub isn\'t connected.</span></div>');
+  if (problem) out.push(`<div class="alert sys"><b>⚠ No live data</b><span>${esc(problem)} ${board ? 'Showing what was last received.' : ''}</span></div>`);
+  if (fire.days[0].ban) out.push('<div class="alert"><b>🚫🔥 Total fire ban today</b><span>Greater Sydney Region, NSW RFS</span></div>');
+  const change = !isOld(at, 3 * HOUR) && windChange(forecastHours());
+  if (change) {
+    const minutes = Math.max(0, Math.round((change.at - Date.now()) / MINUTE)), to = compass(change.dir), near = DIRECTIONS[Math.round(change.dir / 45) % 8 * 2];
+    out.push(html`<div class="alert"><b>↻ Wind change forecast ${hm(change.at)}</b><span>${compass(change.was)} to ${to} (${DIRECTION_NAMES[near]}), ${show(whole(change.wind))} km/h, gusts ${show(whole(change.gust))} km/h · in ${minutes >= 60 ? Math.floor(minutes / 60) + ' h ' : ''}${minutes % 60} min · Forecast, not observed</span></div>`);
+  }
+  return out.join('');
+}
+
+function drawFire() {
+  const { at, days } = fireDays();
+  const box = (day, name) => {
+    const colour = RATINGS[day.rating.toLowerCase()];
+    return html`<div class="day${colour ? '' : ' none'}" style="background:${colour || '#8a8a8a'}${/catas/i.test(day.rating) && ';color:#fff'}"><span>${name}</span><b>${esc(day.rating) || 'Not available'}</b>${day.ban && '<em>TOTAL FIRE BAN</em>'}</div>`;
+  };
+  const old = isOld(at, TOO_OLD.fire);
+  return html`<div>${box(days[0], 'Today')}${box(days[1], 'Tomorrow')}</div><small class="${old ? 'warn' : ''}">${old ? '⚠ ' + (at ? 'NOT UPDATING, from ' : 'Fire danger not available') : 'Fire danger, Greater Sydney Region · NSW RFS · '}${at && clockOf(at)}</small>`;
+}
+
+function windRose(from) {
+  const i = DIRECTIONS.indexOf(from), names = [['N', 50, 15], ['E', 87, 54], ['S', 50, 93], ['W', 13, 54]];
+  return html`<svg viewBox="0 0 100 100" role="img" aria-label="${i < 0 ? 'No wind direction' : 'Wind from the ' + from}"><circle cx="50" cy="50" r="47" fill="none" stroke="var(--line)" stroke-width="2"/>
+    ${names.map(([n, x, y]) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="13">${n}</text>`)}
+    ${i >= 0 && `<g transform="rotate(${i * 22.5 + 180} 50 50)"><path d="M50 20 L62 74 L50 65 L38 74 Z" fill="var(--red)"/></g>`}</svg>`;
+}
+function drawStation() {
+  const real = station('terrey'), guess = estimate();
+  const s = real && !isOld(real.at, USE_READING_FOR) ? real : guess || real;
+  const flag = s && s.estimate ? `<div class="flag">⚠ ESTIMATE, NOT A READING. The Bureau's station isn't available${real && real.at ? ' (last reading ' + clockOf(real.at) + ')' : ''}.</div>` : warning(s && s.at, TOO_OLD.station, 'Terrey Hills readings');
+  const v = s || { temp: null, humidity: null, wind: null, gust: null, from: '', rain: null, deltaT: null };
+  return html`<h2>Terrey Hills now</h2>${flag}<div class="now">
+    <div><div class="big temp">${show(v.temp)}${v.temp !== null && '<sup>°C</sup>'}</div></div>
+    <div class="wind">${windRose(v.from)}<div><span class="cap">Wind from ${esc(v.from) || '–'}</span><b>${show(v.wind)}<i>km/h</i></b><span class="cap">Gusts</span><b style="font-size:2.7rem">${show(v.gust)}<i>km/h</i></b></div></div>
+    <div class="pair"><div><span class="cap">Humidity</span><b>${show(v.humidity, '%')}</b></div><div><span class="cap">Rain since 9am</span><b>${show(v.rain)}<i>mm</i></b></div><div><span class="cap">Delta T</span><b>${show(v.deltaT)}</b></div></div>
+    </div>${source(v.estimate ? 'Estimate from Open-Meteo' : '© Bureau of Meteorology, Terrey Hills station', s && s.at)}`;
+}
+
+function drawNearby() {
+  const rows = STATIONS.map(([id, name]) => {
+    const s = station(id);
+    if (!s || !s.at) return `<tr class="old"><td>${name}</td><td colspan="6" class="warn">Not available</td></tr>`;
+    return html`<tr class="${isOld(s.at, TOO_OLD.station) ? 'old' : ''}"><td>${name}</td><td>${show(s.temp, '°')}</td><td>${show(s.humidity, '%')}</td><td>${esc(s.from)} ${show(s.wind)}</td><td>${show(s.gust)}</td><td>${show(s.rain)}</td><td>${isOld(s.at, TOO_OLD.station) && `⚠ ${Date.now() - s.at > 240 * HOUR ? 'old' : age(s.at).replace(' ago', '')}` || clockOf(s.at)}</td></tr>`;
+  });
+  const times = STATIONS.map(([id]) => station(id)).filter(s => s && s.at).map(s => s.at), newest = times.length ? new Date(Math.max(...times)) : null;
+  const missing = STATIONS.filter(([id]) => { const s = station(id); return !s || isOld(s.at, TOO_OLD.station); }).length;
+  return html`<h2>Nearby stations</h2>${missing > 0 && `<div class="flag">⚠ ${missing === STATIONS.length ? 'All' : missing + ' of ' + STATIONS.length} stations not updating. Old readings are grey.</div>`}
+    <table><thead><tr><th>Station</th><th>Temp</th><th>Humidity</th><th>Wind km/h</th><th>Gusts</th><th>Rain mm</th><th>Read at</th></tr></thead><tbody>${rows}</tbody></table>${source('© Bureau of Meteorology · newest', newest)}`;
+}
+
+/** The last 3 hours (solid if read at the station) and the next 12 (dashed), in one small chart. */
+function chart(title, series, box) {
+  const now = Date.now(), W = Math.max(120, box.width), H = Math.max(60, box.height), px = Math.max(10, box.rem * 1.05);
+  const left = px * 2.2, right = px * .5, top = px * 1.1, bottom = px * 1.5;
+  const values = series.flatMap(s => s.past.concat(s.next)).map(p => p.v);
+  if (!values.length) return '<div class="off">Not available</div>';
+  const step = [2, 5, 10, 20, 50].find(n => (Math.max(...values) - Math.min(...values)) / n <= 4) || 50;
+  const zero = title !== 'Temperature', low = zero ? 0 : Math.floor(Math.min(...values) / step) * step, high = title === 'Humidity' ? 100 : Math.max(low + step, Math.ceil(Math.max(...values) / step) * step);
+  const x = at => left + (W - left - right) * ((at - now) / HOUR + 3) / 15, y = v => top + (H - top - bottom) * (1 - (v - low) / (high - low));
+  const text = (tx, ty, words, more = '') => `<text x="${tx}" y="${ty}" font-size="${px}" ${more}>${words}</text>`;
+  let svg = '';
+  [low, (low + high) / 2, high].forEach(v => { svg += `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>` + text(left - px * .35, y(v) + px * .35, Math.round(v), 'text-anchor="end"'); });
+  [3, 6, 9, 12].forEach(h => { const at = new Date(Math.floor(now / HOUR) * HOUR + h * HOUR); if (x(at) < W - px && x(at) > x(now) + px * 2.2) svg += text(x(at), H - px * .3, hm(at).slice(0, 2), 'text-anchor="middle"'); });
+  svg += `<line x1="${x(now)}" x2="${x(now)}" y1="${top}" y2="${H - bottom}" stroke="var(--gold)" stroke-width="2"/>` + text(x(now), H - px * .3, 'Now', 'text-anchor="middle" style="fill:var(--gold)"');
+  const line = (points, s, dash) => points.length > 1 ? `<polyline fill="none" stroke="${s.colour}" stroke-width="${px * .22}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${px * .5} ${px * .35}"` : ''} points="${points.map(p => x(p.at).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ')}"/>` : '';
+  series.forEach(s => { svg += line(s.past, s, s.pastIsForecast) + line(s.next, s, true); });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}, last 3 hours and next 12 hours">${svg}</svg>`;
+}
+function drawHours() {
+  const at = moment(part('forecast').at), now = Date.now(), hours = forecastHours(), terrey = station('terrey');
+  const recent = (terrey ? terrey.recent : []).map(([t, temp, humidity, wind, gust]) => ({ at: feedTime(t), temp: reading(temp), humidity: reading(humidity), wind: reading(wind), gust: reading(gust) })).filter(r => r.at && now - r.at <= 3 * HOUR && r.at <= now);
+  const hasPast = recent.length > 1;
+  const line = (key, colour) => {
+    const points = list => list.filter(p => p[key] !== null).map(p => ({ at: p.at, v: p[key] }));
+    return { colour: `var(--${colour})`, pastIsForecast: !hasPast, past: points(hasPast ? recent : hours.filter(h => h.at <= now && now - h.at <= 3 * HOUR)), next: points(hours.filter(h => h.at > now && h.at - now <= 12 * HOUR)) };
+  };
+  const charts = { Temperature: [line('temp', 't')], Humidity: [line('humidity', 'h')], Wind: [line('wind', 'w'), line('gust', 'g')] };
+  const names = { Temperature: '<span style="color:var(--t)">Temperature °C</span>', Humidity: '<span style="color:var(--h)">Humidity %</span>', Wind: '<span style="color:var(--w)">Wind</span> and <span style="color:var(--g)">gusts</span> km/h' };
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const markup = html`<h2>Last 3 hours and next 12</h2>${warning(at, TOO_OLD.forecast, 'The forecast')}<div class="charts">${Object.keys(charts).map(k => `<div class="chart"><div>${names[k]}</div><div class="plot" data-chart="${k}"></div></div>`)}</div>
+    <div class="src">${hasPast ? 'Solid: © Bureau of Meteorology readings. ' : '<span class="warn">No station readings, so the past is estimated too. </span>'}Dashed: Open-Meteo forecast · ${at ? clockOf(at) : 'no time'}</div>`;
+  setHtml('hours', markup);
+  document.querySelectorAll('[data-chart]').forEach(el => { const box = el.getBoundingClientRect(); el.innerHTML = chart(el.dataset.chart, charts[el.dataset.chart], { width: box.width, height: box.height, rem }); });
+}
+
+function sky(code) {
+  const found = [[0, '☀️', 'Sunny'], [1, '🌤️', 'Mostly sunny'], [2, '⛅', 'Part cloudy'], [3, '☁️', 'Cloudy'], [48, '🌫️', 'Fog'], [57, '🌦️', 'Drizzle'], [67, '🌧️', 'Rain'], [77, '🌨️', 'Snow'], [82, '🌦️', 'Showers'], [86, '🌨️', 'Snow'], [99, '⛈️', 'Storms']].find(s => code !== null && code <= s[0]);
+  return found ? found.slice(1) : ['–', ''];
+}
+function drawWeek() {
+  const p = part('forecast'), at = moment(p.at), days = ((p.data || {}).days || []).filter(d => d[0] >= ymd());
+  const box = ([day, code, low, high, rain, chance, gust]) => {
+    const [icon, words] = sky(reading(code));
+    return html`<div><span class="cap">${day === ymd() ? 'Today' : dateText(new Date(day + 'T02:00:00Z'), { weekday: 'short' })}</span><u role="img" aria-label="${words}">${icon}</u><b>${show(whole(reading(high)), '°')} <i>${show(whole(reading(low)), '°')}</i></b><small>${show(whole(reading(chance)), '%')} ${show(whole(reading(rain)), 'mm')}</small><small>Gusts ${show(whole(reading(gust)))}</small></div>`;
+  };
+  return html`<h2>7-day forecast</h2>${isOld(at, TOO_OLD.forecast) && warning(at, TOO_OLD.forecast, 'The forecast')}<div class="week">${days.map(box)}</div>${source('Open-Meteo forecast. Rain chance and amount, gusts in km/h', at)}`;
+}
+
+function drawIncidents() {
+  const p = part('incidents'), at = moment(p.at), d = p.data;
+  const heading = `<h2>Incidents within ${d ? d.within : 60} km</h2>${warning(at, TOO_OLD.incidents, 'Incidents')}`;
+  if (!d) { setHtml('incidents', heading + '<p class="off">Check the Fires Near Me app.</p>' + source('© State of NSW (NSW Rural Fire Service)', at)); return; }
+  const levelOf = level => LEVELS.find(l => l[0] === level) || LEVELS[3];
+  const row = i => html`<div class="inc"><i style="background:${levelOf(i.level)[2]}"></i><div><b>${esc(i.title)}</b><small>${[levelOf(i.level)[1], i.type, i.status, i.size && i.size !== '0 ha' ? i.size : ''].filter(Boolean).map(esc).join(' · ')}</small></div><strong>${i.km} km<small>${esc(i.dir)}</small></strong></div>`;
+  setHtml('incidents', html`${heading}<div class="count">${LEVELS.map(([level, name, colour, ink]) => { const n = d.counts[level] || 0; return `<div class="${n ? '' : 'zero'}" style="background:${colour}${ink ? ';color:' + ink : ''}"><b>${n}</b>${name}</div>`; })}</div>
+    <div id="fires">${d.list.map(row).join('') || '<p>None listed right now.</p>'}</div><div class="cap" id="more"></div>
+    ${d.unplaced > 0 && `<div class="cap">${d.unplaced} more in NSW with no location given</div>`}${source('Nearest first · © State of NSW (NSW Rural Fire Service). For current information go to www.rfs.nsw.gov.au', at)}`, true);
+  // Take off the furthest ones that don't fit, and say how many there are.
+  const list = byId('fires'), rows = [...list.querySelectorAll('.inc')], tooMany = () => getComputedStyle(document.body).overflow === 'hidden' && list.scrollHeight > list.clientHeight + 1;
+  const note = () => { const left = d.total - list.querySelectorAll('.inc').length; byId('more').textContent = left > 0 ? '+ ' + left + ' more, further away' : ''; };
+  note();
+  while (rows.length && tooMany()) { rows.pop().remove(); note(); }
+}
+
+/** Changes a panel only when something in it is different. */
+function setHtml(id, markup, always) {
+  const el = byId(id);
+  if (always || el.drawn !== markup) { el.innerHTML = markup; el.drawn = markup; }
+}
+function drawClock() {
+  const now = new Date();
+  byId('clock').textContent = hm(now);
+  byId('date').textContent = dateText(now, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function render() {
+  drawClock();
+  setHtml('alerts', drawAlerts()); setHtml('fire', drawFire()); setHtml('station', drawStation()); setHtml('nearby', drawNearby()); setHtml('week', drawWeek());
+  drawHours(); drawIncidents(); // last, because they fill the space that is left
+  byId('status').innerHTML = html`${sampleData ? 'Sample data' : receivedAt ? 'Last heard from the hub ' + clockOf(receivedAt) : 'Waiting for the hub'} · checks every ${ASK_EVERY} minutes${lockNote()}`;
+}
+
+// ── Getting the figures ─────────────────────────────────────────────────────
+
+const LAST_SEEN = 'th.board'; // kept on this device for when there is no signal
+let receivedAt = null, timer = null, due = 0;
+async function load() {
+  if (!LIVE) { board = sample(); sampleData = true; receivedAt = new Date(); render(); again(ASK_EVERY); return; }
+  try {
+    const reply = await TH.call('board');
+    board = reply.board; problem = ''; receivedAt = new Date();
+    try { localStorage.setItem(LAST_SEEN, JSON.stringify({ board, at: receivedAt.getTime() })); } catch (e) {}
+    again(ASK_EVERY);
+  } catch (e) {
+    problem = e.answered ? 'The hub\'s Google script needs its latest update.' : 'Can\'t reach the hub. Check the internet connection.';
+    again(1);
+  }
+  render();
+}
+function again(minutes) { clearTimeout(timer); due = Date.now() + minutes * MINUTE; timer = setTimeout(load, minutes * MINUTE); }
+
+/** Invented figures for the demo, always shown under a "Sample data" banner. */
+function sample() {
+  const now = Date.now(), local = ms => { const d = new Date(ms); return ymd(d) + 'T' + hm(d); }, iso = new Date(now).toISOString();
+  const read = (temp, rh, dir, spd, gust, rain) => ({ t: local(now - 12 * MINUTE), temp, rh, dir, spd, gust, rain, deltaT: 9.4 });
+  const top = Math.floor(now / HOUR) * HOUR;
+  return {
+    weather: { fetchedAt: iso, fdrAt: iso, fdr: { today: { rating: 'EXTREME', toban: 'Yes' }, tomorrow: { rating: 'HIGH', toban: 'No' } } },
+    stations: { at: iso, data: {
+      terrey: { ...read(33.4, 21, 'NW', 28, 46, 0), recent: Array.from({ length: 10 }, (_, i) => [local(now - (9 - i) * 20 * MINUTE), 30.4 + i / 3, 30 - i, 20 + i, 34 + i * 1.4]) },
+      olympic: read(35.1, 18, 'WNW', 24, 41, 0), gosford: read(32.0, 26, 'NW', 20, 37, 0), mangrove: read(30.8, 24, 'W', 26, 44, 0), richmond: read(37.2, 14, 'WNW', 30, 52, 0) } },
+    forecast: { at: iso, data: {
+      hours: Array.from({ length: 17 }, (_, i) => [local(top + (i - 3) * HOUR), i < 6 ? 33 + i / 3 : 26 - (i - 6) * .6, i < 6 ? 24 - i : 48 + (i - 6) * 3, i < 6 ? 26 + i : 38 - (i - 6) * 2, i < 6 ? 44 + i : 65 - (i - 6) * 3, i < 6 ? 310 : 180]),
+      days: [[1, 19, 36, 0, 10, 65], [3, 15, 22, 3, 60, 44], [80, 14, 21, 8, 80, 37], [2, 14, 24, 0, 20, 30], [0, 15, 27, 0, 5, 28], [1, 17, 30, 0, 5, 35], [95, 18, 31, 12, 70, 52]].map((d, i) => [addDays(ymd(), i), ...d]) } },
+    incidents: { at: iso, data: { within: 60, total: 5, unplaced: 0, counts: { 'Emergency Warning': 0, 'Watch and Act': 1, Advice: 2, Other: 2 }, list: [
+      { title: 'Sample Ridge Rd, Exampleville', level: 'Advice', status: 'Being controlled', type: 'Bush Fire', size: '12 ha', km: 8, dir: 'NW' }, { title: 'Placeholder Trail, Testwood', level: 'Watch and Act', status: 'Out of control', type: 'Bush Fire', size: '140 ha', km: 23, dir: 'W' },
+      { title: 'Demo Creek HR', level: 'Other', status: 'Under control', type: 'Hazard Reduction', size: '30 ha', km: 31, dir: 'N' }, { title: 'Invented Pde, Mockton', level: 'Advice', status: 'Under control', type: 'Grass Fire', size: '1 ha', km: 44, dir: 'SW' }, { title: 'Sample Hwy, Nowhere', level: 'Other', status: 'Under control', type: 'Vehicle Fire', size: '0 ha', km: 57, dir: 'NNW' }] } }
+  };
+}
+
+// ── The screen: light or dark, full screen, and staying awake ───────────────
+
+const THEME = 'th.board.theme';
+function setTheme(name) {
+  document.documentElement.style.colorScheme = name;
+  byId('theme').textContent = name === 'dark' ? '☀ Light' : '🌙 Dark';
+  try { localStorage.setItem(THEME, name); } catch (e) {}
+}
+let theme = 'dark';
+try { theme = localStorage.getItem(THEME) === 'light' ? 'light' : 'dark'; } catch (e) {}
+setTheme(theme);
+byId('theme').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; setTheme(theme); });
+
+const root = document.documentElement, goFull = root.requestFullscreen || root.webkitRequestFullscreen;
+const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+byId('full').hidden = !goFull;
+byId('full').addEventListener('click', () => { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else Promise.resolve(goFull.call(root)).catch(() => {}); });
+['fullscreenchange', 'webkitfullscreenchange'].forEach(name => document.addEventListener(name, () => { byId('full').textContent = isFull() ? '⛶ Exit full screen' : '⛶ Full screen'; }));
+
+let awake = null; // the browser lets go of it whenever the page is hidden
+async function stayAwake() {
+  if (!navigator.wakeLock || document.hidden || (awake && !awake.released)) return;
+  try { awake = await navigator.wakeLock.request('screen'); } catch (e) { awake = null; }
+}
+const lockNote = () => awake && !awake.released ? '' : ' · This device may switch its screen off: check its sleep setting';
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; stayAwake().then(render); if (Date.now() >= due) load(); });
+document.addEventListener('click', stayAwake);
+
+// ── Start ───────────────────────────────────────────────────────────────────
+
+window.TH_BOARD = { windChange }; // so the tests can check the rule
+if (LIVE) { try { const last = JSON.parse(localStorage.getItem(LAST_SEEN)); if (last) { board = last.board; receivedAt = new Date(last.at); } } catch (e) {} }
+render();
+stayAwake().then(render);
+load();
+addEventListener('online', load);
+addEventListener('resize', render);
+if (document.fonts) document.fonts.ready.then(render);
+setInterval(drawClock, 1000);
+setInterval(render, 30000); // ages and the countdown
+}
+</script>
+</body>
+</html>

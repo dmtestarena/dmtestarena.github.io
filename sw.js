@@ -14,7 +14,7 @@
 'use strict';
 
 const FILES = [
-  'index.html', 'hub.html', 'checks.html', 'hydrants.html', 'trails.html', 'calendar.html', 'weather.html', 'new-member.html',
+  'index.html', 'hub.html', 'checks.html', 'hydrants.html', 'trails.html', 'calendar.html', 'weather.html', 'new-member.html', 'ops-tools.html', 'weather-board.html',
   'config.js', 'api.js', 'shared.js', 'shared.css', 'brigade-settings.js', 'calendar-upload.js', 'hydrants-data.js', 'trails-data.js',
   'leaflet.js', 'leaflet.css', 'logo.webp'
 ];

@@ -65,9 +65,9 @@ a.p{background:var(--red);color:#fff;display:inline-flex;align-items:center;min-
     <a class="tile" href="checks.html"><span class="ic" aria-hidden="true">🚒</span><b>Truck Checks</b><i>Vehicle inspection log</i></a>
     <a class="tile" href="weather.html"><span class="ic" aria-hidden="true">🌤️</span><b>Weather</b><i>Fire weather &amp; conditions</i></a>
     <a class="tile" href="new-member.html"><span class="ic" aria-hidden="true">🆕</span><b>New Member</b><i>Onboarding &amp; induction</i></a>
-    <button class="tile" data-open="ops" aria-haspopup="dialog"><span class="ic" aria-hidden="true">🧰</span><b>Ops Tools</b><i>Hydrants, crews &amp; trails</i></button>
-    <button class="tile g" data-open="admin" aria-haspopup="dialog"><span class="lock" role="img" aria-label="Restricted">🔒</span><span class="ic" aria-hidden="true">👥</span><b>Personnel / Admin</b><i>Restricted brigade records</i></button>
-    <a class="tile wide" href="calendar.html"><span class="ic" aria-hidden="true">📅</span><b>Calendar</b><i>Brigade events &amp; key dates</i></a>
+    <a class="tile" href="ops-tools.html"><span class="ic" aria-hidden="true">🧰</span><b>Ops Tools</b><i>Hydrants, trails &amp; weather board</i></a>
+    <a class="tile" href="calendar.html"><span class="ic" aria-hidden="true">📅</span><b>Calendar</b><i>Brigade events &amp; key dates</i></a>
+    <button class="tile g wide" data-open="admin" aria-haspopup="dialog"><span class="lock" role="img" aria-label="Restricted">🔒</span><span class="ic" aria-hidden="true">👥</span><b>Personnel / Admin</b><i>Restricted brigade records</i></button>
   </div>
 
   <div class="links">USEFUL LINKS</div>
@@ -90,32 +90,20 @@ a.p{background:var(--red);color:#fff;display:inline-flex;align-items:center;min-
 <!-- What each pop-up says. The tile's data-open matches the id after "panel-". -->
 <template id="panel-attendance" data-title="Attendance">
   <h3>Station sign-in</h3>
-  <p>Members tap their name on the station iPad and pick an activity. Only the station iPad can log attendance. Phones at home can view their hours but can't sign in.</p>
+  <p>Members tap their name on the station iPad and pick an activity. Only the station iPad can log attendance. Phones at home can't sign in.</p>
   <p><a class="p" href="hub.html#station-ipad">Open the station iPad sign-in</a></p>
   <h3>My hours</h3>
-  <p>Members see their own visits and hours in the member view.</p>
+  <p>For now, only the executive can see attendance records. Ask them if you'd like your hours.</p>
+  <h3>Member view</h3>
+  <p>Say which events you're available for, and see your crew seats.</p>
   <p><a class="p" href="hub.html#member">Open the member view</a></p>
-</template>
-
-<template id="panel-ops" data-title="Ops Tools">
-  <h3>Hydrants</h3>
-  <p>Map and register of the street hydrants in Terrey Hills, colour-coded by condition. Find the hydrants near you, record a check (cleared, flushed, painted, road marking) and flag faults for Sydney Water.</p>
-  <p><a class="p" href="hydrants.html">Open hydrants</a> <a class="p" href="hydrants.html#near">Hydrants near me</a></p>
-  <h3>Fire trails</h3>
-  <p>Map of the fire trails around Terrey Hills, with their type and the trucks they suit, trail checks, gates and which key opens them. Trail information explains the RFS trail standards.</p>
-  <p><a class="p" href="trails.html">Open fire trails</a> <a class="p" href="trails.html#info">Trail information</a></p>
-  <h3>Crew builder</h3>
-  <p>Build a crew for a hazard reduction or strike team across the Pumper, 1, 9 and PC, then send it to the FCC.</p>
-  <p><a class="p" href="hub.html#executive">Open crews</a></p>
-  <h3>Still to add</h3>
-  <ul><li>Fire behaviour quick reference</li></ul>
 </template>
 
 <template id="panel-admin" data-title="Personnel / Admin">
   <p>🔒 Restricted to the executive: Captain, Senior Deputy Captain, Deputy Captains, President, Vice President, Secretary, Treasurer and Personnel Officer.</p>
   <p class="note">The executive area asks for the executive access code the first time you open it on a device.</p>
   <h3>Inside</h3>
-  <ul><li>Members, roles and qualifications</li><li>Joining and leaving checklists</li><li>Attendance reports</li><li>Settings and the station iPad</li></ul>
+  <ul><li>Members, roles and qualifications</li><li>Joining and leaving checklists</li><li>Crew builder</li><li>Attendance reports</li><li>Settings and the station iPad</li></ul>
   <p><a class="p" href="hub.html#executive">Open Personnel / Admin</a></p>
 </template>
 

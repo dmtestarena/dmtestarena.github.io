@@ -194,6 +194,7 @@ const RESULT_COLOUR = { Open: 'green', 'Open with problems': 'orange', Closed: '
 
 let db = { trails: [], gates: [], checks: [], members: [] }; // trails holds only corrections to trails-data.js
 let role = LIVE ? null : 'exec';
+const mayEdit = () => !LIVE || (store && store.can ? store.can('registers') : role === 'exec'); // may change the register
 let store = null;
 
 /** What is on screen. colours is 'type' or 'condition'. */
@@ -376,7 +377,7 @@ const SCREENS = {
   },
 
   gates() {
-    const withGates = trails.filter(t => gatesOn(t).length || t.keys), exec = role === 'exec';
+    const withGates = trails.filter(t => gatesOn(t).length || t.keys), exec = mayEdit();
     return html`${demoNote()}
       <div class="row" style="margin-bottom:8px"><h1 style="margin:0;flex:1 1 200px">Gates and keys</h1>${exec && '<button data-a="addGate">+ Add gate</button>'}</div>
       <div class="info">This shows which key opens each gate, by the key's name. Padlock codes are never kept here. Ask the officer in charge.</div>
@@ -526,7 +527,7 @@ const directions = (lat, lon, text) => `<a href="https://www.google.com/maps/dir
 function showTrail(id, from) {
   const t = trail(id);
   if (!t) { sheet.close(); return; }
-  const checks = historyOf(t), gates = gatesOn(t), exec = role === 'exec', now = condition(t), keys = keysFor(t);
+  const checks = historyOf(t), gates = gatesOn(t), exec = mayEdit(), now = condition(t), keys = keysFor(t);
   showSheet(t.name, html`
     <p class="row" style="margin:0 0 10px">${pill(now)}${typeTag(t)}</p>
     ${now.check && now.check.comments && now.colour !== 'green' && `<div class="info">${esc(now.check.comments)}</div>`}
@@ -554,7 +555,7 @@ function showGate(id, from) {
   showSheet(g.name, html`
     ${g.photo && `<figure class="hero">${picture(g.photo, 1000, `alt="Photo of ${esc(g.name)}"`)}<p>📷 Tap to enlarge.</p></figure>`}
     <div class="card"><p class="cap">Key</p><p style="margin:0">${g.keys ? '🔑 <b>' + esc(g.keys) + '</b>' : 'Not recorded yet.'}</p>${g.notes && `<p style="margin:6px 0 0">${esc(g.notes)}</p>`}</div>
-    <div class="row">${directions(g.lat, g.lon, 'Directions')}${t && `<button data-open="${t.id}">${esc(t.name)} trail</button>`}${role === 'exec' && `<button data-a="editGate" data-x="${g.id}">Edit</button><button data-a="askRemove" data-x="${g.id}">Remove</button>`}</div>`,
+    <div class="row">${directions(g.lat, g.lon, 'Directions')}${t && `<button data-open="${t.id}">${esc(t.name)} trail</button>`}${mayEdit() && `<button data-a="editGate" data-x="${g.id}">Edit</button><button data-a="askRemove" data-x="${g.id}">Remove</button>`}</div>`,
   { view: 'gate', id: g.id }, from);
 }
 

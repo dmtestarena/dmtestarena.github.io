@@ -67,6 +67,7 @@
   // ── Access code prompt ────────────────────────────────────────────────────
   // opt.officer: asks for the equipment officer (or executive) code and gives it back to the page.
   // It is not kept on the device, so a shared iPad doesn't stay unlocked.
+  // Once officer sign-in is on, officers use signInForm() below instead of a shared code.
   function askCode(opt) {
     opt = opt || {};
     return new Promise(function (resolve, reject) {
@@ -74,13 +75,27 @@
       bg.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
       bg.innerHTML = '<form style="background:#fff;color:#1a1a1a;max-width:420px;width:100%;border-radius:14px;border-top:6px solid #b8282e;padding:20px 20px 16px;font:16px/1.5 Inter,system-ui,sans-serif">' +
         '<h2 style="margin:0 0 6px;font:600 22px Oswald,Arial Narrow,sans-serif;text-transform:uppercase;letter-spacing:.04em">' + esc(opt.title || 'Brigade access code') + '</h2>' +
-        '<p style="margin:0 0 12px;color:#5b554c">' + esc(opt.text || 'Type the access code the brigade gave you. This device remembers it.') + '</p>' +
+        '<p id="th-text" style="margin:0 0 12px;color:#5b554c">' + esc(opt.text || 'Type the access code the brigade gave you. This device remembers it.') + '</p>' +
         '<label for="th-code" style="display:block;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b8282e;margin-bottom:6px">Access code</label>' +
         '<input id="th-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JK" style="width:100%;box-sizing:border-box;font:600 20px ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:10px 12px;border:1px solid #c9b88a;border-radius:8px;min-height:48px">' +
         '<p id="th-err" style="color:#b8282e;min-height:1.5em;margin:8px 0 4px;font-size:14px"></p>' +
         '<div style="display:flex;gap:8px;justify-content:flex-end">' + (opt.cancel ? '<button type="button" id="th-cancel" style="font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #ccc;background:#fff">Cancel</button>' : '') +
         '<button id="th-go" style="font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border-radius:10px;border:0;background:#b8282e;color:#fff">Continue</button></div></form>';
       document.body.appendChild(bg);
+      call('signInRoles', {}, { code: '', kiosk: '' }).then(function (j) {
+        if (!j.on || !bg.isConnected) return;
+        var start = function () {
+          signInForm(bg, opt, j.roles, function (r) {
+            if (!opt.officer) ls.set('th.code', r.token);
+            bg.remove();
+            resolve(opt.officer ? r.token : r.role);
+          }, function () { bg.remove(); reject(new Error('cancelled')); });
+        };
+        if (opt.exec || opt.officer) { start(); return; }
+        bg.querySelector('#th-text').textContent = 'Type the member access code. This device remembers it.';
+        bg.querySelector('form').insertAdjacentHTML('beforeend', '<div style="border-top:1px solid #e5dcc3;margin-top:14px;padding-top:12px"><button type="button" id="th-officer" style="font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #ccc;background:#fff;color:#1a1a1a;width:100%">Officers: sign in with your role</button></div>');
+        bg.querySelector('#th-officer').onclick = start;
+      }, function () {}); // no signal, or a backend from before this: the code box still works
       var inp = bg.querySelector('#th-code'), err = bg.querySelector('#th-err'), go = bg.querySelector('#th-go');
       setTimeout(function () { inp.focus(); }, 50);
       if (opt.cancel) bg.querySelector('#th-cancel').onclick = function () { bg.remove(); reject(new Error('cancelled')); };
@@ -103,6 +118,55 @@
         });
       };
     });
+  }
+
+  /** Officers pick their role, get a code by email and type it in. */
+  function signInForm(bg, opt, roles, done, cancel) {
+    var form = bg.querySelector('form'), as = '', ticket = '', shared = false;
+    var label = 'display:block;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b8282e;margin-bottom:6px';
+    var field = 'width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #c9b88a;border-radius:8px;min-height:48px;background:#fff;color:#1a1a1a;';
+    var show = function (text, fields, button, back) {
+      form.innerHTML = '<h2 style="margin:0 0 6px;font:600 22px Oswald,Arial Narrow,sans-serif;text-transform:uppercase;letter-spacing:.04em">Officer sign-in</h2>' +
+        '<p id="th-text" style="margin:0 0 12px;color:#5b554c">' + text + '</p>' + fields + '<p id="th-err" role="alert" style="color:#b8282e;min-height:1.5em;margin:8px 0 4px;font-size:14px"></p>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end">' + (back ? '<button type="button" id="th-cancel" style="font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #ccc;background:#fff;color:#1a1a1a">' + back + '</button>' : '') +
+        '<button id="th-go" style="font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:#b8282e;color:#fff">' + button + '</button></div>';
+    };
+    var busy = function (text) { form.querySelector('#th-go').disabled = !!text; form.querySelector('#th-err').textContent = text || ''; };
+    var say = function (text) { busy(''); form.querySelector('#th-err').textContent = text; };
+    var OFFLINE = 'Couldn\'t reach the hub. Check the connection and try again.';
+    function pick() {
+      show('Pick your role. A code goes to that role\'s mailbox.', '<label for="th-role" style="' + label + '">Your role</label><select id="th-role" style="' + field + 'font:600 17px Inter,system-ui,sans-serif"><option value="">Choose…</option>' +
+        roles.filter(function (r) { return opt.officer ? r.checklists : opt.exec ? r.exec : true; }).map(function (r) { return '<option' + (r.name === as ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' +
+        (opt.officer ? '' : '<label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:8px"><input type="checkbox" id="th-shared" style="width:22px;height:22px;flex:none"' + (shared ? ' checked' : '') + '> Other people use this device</label>'),
+        'Email me a code', opt.cancel ? 'Cancel' : '');
+      if (opt.cancel) form.querySelector('#th-cancel').onclick = cancel;
+      form.querySelector('#th-role').focus();
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        as = form.querySelector('#th-role').value;
+        if (!as) { say('Choose your role first.'); return; }
+        shared = !opt.officer && form.querySelector('#th-shared').checked;
+        busy('Sending…');
+        call('signInSend', { as: as }, { code: '', kiosk: '' }).then(function (j) { ticket = j.ticket; type(''); }, function (x) {
+          if (x.answered) type(x.message); else say(OFFLINE); // the last code, or a one-off one from the owner, may still work
+        });
+      };
+    }
+    function type(problem) {
+      show(problem ? 'If you already have a code for ' + esc(as) + ', type it here.' : 'We\'ve emailed a 6-digit code to the ' + esc(as) + ' mailbox. It works for 10 minutes. Check the junk folder if it isn\'t there.',
+        '<label for="th-six" style="' + label + '">Code from the email</label><input id="th-six" inputmode="numeric" autocomplete="one-time-code" maxlength="9" style="' + field + 'font:600 22px ui-monospace,Menlo,monospace;letter-spacing:.2em">', 'Sign in', 'Back');
+      say(problem);
+      form.querySelector('#th-six').focus();
+      form.querySelector('#th-cancel').onclick = pick;
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        var six = form.querySelector('#th-six').value.replace(/\D/g, '');
+        if (six.length !== 6) { say('The code has 6 digits.'); return; }
+        busy('Checking…');
+        call('signInCheck', { as: as, ticket: ticket, code: six, days: opt.officer ? 1 : shared ? 7 : 30 }, { kiosk: '' }).then(done, function (x) { say(x.answered ? x.message : OFFLINE); });
+      };
+    }
+    pick();
   }
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -206,7 +270,7 @@
 
   // ── Outbox: saves waiting to be sent ──────────────────────────────────────
   // A list in this browser's storage, shared by every hub page on the device:
-  // { rid, kind: 'code' or 'kiosk', role, tried, changes }
+  // { rid, kind: 'code' or 'kiosk', role, as: the officer who made it, tried, changes }
   var OUTBOX = 'th.outbox', inMemory = null; // inMemory is only used when the browser won't store it
   var outbox = {
     all: function () {
@@ -219,11 +283,11 @@
         inMemory = null;
       } catch (e) { inMemory = list; }
     },
-    add: function (kind, role, changes) {
+    add: function (kind, role, as, changes) {
       var list = outbox.all(), last = list[list.length - 1];
-      if (last && !last.tried && last.kind === kind && last.role === role) {
+      if (last && !last.tried && last.kind === kind && last.role === role && last.as === as) {
         Object.keys(changes).forEach(function (t) { last.changes[t] = joinOps(last.changes[t] || [], changes[t]); });
-      } else list.push({ rid: newId(), kind: kind, role: role, tried: 0, changes: changes });
+      } else list.push({ rid: newId(), kind: kind, role: role, as: as, tried: 0, changes: changes });
       outbox.write(list);
     },
     update: function (rid, fn) {
@@ -310,7 +374,7 @@
     var have = {};        // the revision of each tab in "server"
     var snap = {};        // the page's rows when last compared, as text
     var since = Object.assign({}, o.recent), older = {};
-    var role = null, rev = 0, loaded = false;
+    var role = null, as, can, rev = 0, loaded = false; // as and can: only for officers who signed in by email
     var queue = Promise.resolve(), saveTimer = null, retryTimer = null, pollTimer = null;
     var failures = 0, setAside = {}, lastPoll = 0, lastTouch = Date.now();
 
@@ -339,15 +403,15 @@
       if (!loaded) return;
       var d = diff();
       if (!d.any) return;
-      outbox.add(identity(), role, d.changes);
+      outbox.add(identity(), role, role === 'exec' ? as : undefined, d.changes);
       Object.assign(snap, d.next);
     }
 
     // Sending
-    /** Can this device send it now? An executive's save waits if a member code is in use. */
+    /** Can this device send it now? An executive's save waits if a member code is in use, or another officer is signed in. */
     function canSend(s) {
       if (s.kind === 'kiosk') return !!ls.get('th.kiosk');
-      return !!ls.get('th.code') && (s.role !== 'exec' || role === 'exec');
+      return !!ls.get('th.code') && (s.role !== 'exec' || role === 'exec') && (!s.as || s.as === as);
     }
     function nextSave() { return outbox.all().find(function (s) { return canSend(s) && !setAside[s.rid]; }); }
 
@@ -437,15 +501,15 @@
       var j = await call('load', { tables: o.tables, revs: everything ? {} : have, rev: everything ? 0 : rev, since: since });
       lastPoll = Date.now();
       capture(); // anything typed while waiting for the reply
-      var newRole = role && role !== j.role;
-      role = j.role; rev = j.rev;
+      var newRole = role && (role !== j.role || as !== j.as || J(can) !== J(j.can));
+      role = j.role; as = j.as; can = j.can; rev = j.rev;
       if (newRole && !everything) return load(true);
       if (everything) { server = {}; have = {}; snap = {}; }
       Object.assign(have, j.revs);
       Object.assign(older, j.older);
       if (loaded && !everything && !Object.keys(j.data || {}).length) return;
       Object.assign(server, j.data);
-      show({ role: role, first: !loaded, kioskStatus: j.kioskStatus, older: older });
+      show({ role: role, as: as, can: can, first: !loaded, kioskStatus: j.kioskStatus, older: older });
     }
     /** Gives the page the Sheet's data with this device's unsent changes on top. */
     function show(info) {
@@ -517,7 +581,9 @@
         have[t] = 0;
         return enqueue(function () { return load(false); });
       },
-      role: function () { return role; }
+      role: function () { return role; },
+      /** May this device change this area? The areas are the words in ACCESS in Code.gs. */
+      can: function (area) { return can ? can.indexOf(area) >= 0 : role === 'exec'; }
     };
   }
 
@@ -547,6 +613,13 @@
     code: function (v) { if (v !== undefined) ls.set('th.code', v); return ls.get('th.code'); },
     kioskKey: function (v) { if (v !== undefined) ls.set('th.kiosk', v); return ls.get('th.kiosk'); },
     pref: function (k, v) { if (v !== undefined) ls.set('th.' + k, v); return ls.get('th.' + k); },
-    signOut: function () { ls.set('th.code', ''); }
+    signOut: function () { ls.set('th.code', ''); },
+    /** Signs out here, and tells the hub to forget an officer's sign-in too. */
+    leave: function () {
+      var code = ls.get('th.code');
+      ls.set('th.code', '');
+      if (!/^S-/.test(code)) return Promise.resolve();
+      return Promise.race([call('signOut', {}, { code: code, kiosk: '' }).catch(function () {}), new Promise(function (r) { setTimeout(r, 3000); })]);
+    }
   };
 })();
